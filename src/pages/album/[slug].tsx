@@ -47,7 +47,8 @@ export const getStaticProps: GetStaticProps<PageProps> = async (context) => {
 
     return {
       props: { slug, album: { ...album, slug } },
-      revalidate: 3600
+      // 24h: o WordPress purga a página ao salvar o álbum (/api/revalidate)
+      revalidate: 86400
     }
   } catch (e) {
     // Falha transitória da API: não vira 404 permanente (mata indexação).
