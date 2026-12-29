@@ -80,17 +80,19 @@ export default function AlbumInfo({
   return (
     <Infos>
       <InfosLinks>
-        <InfosLinksButton
-          type="button"
-          aria-label={
-            showPause
-              ? `Pausar ${title || 'álbum'}`
-              : `Tocar ${title || 'álbum'}`
-          }
-          onClick={() => playAlbum(album)}
-        >
-          {showPause ? <PauseCircle /> : <PlayCircle />}
-        </InfosLinksButton>
+        {canPlay ? (
+          <InfosLinksButton
+            type="button"
+            aria-label={
+              showPause
+                ? `Pausar ${title || 'álbum'}`
+                : `Tocar ${title || 'álbum'}`
+            }
+            onClick={() => playAlbum(album)}
+          >
+            {showPause ? <PauseCircle /> : <PlayCircle />}
+          </InfosLinksButton>
+        ) : null}
         <InfosLinksList $opened={true}>
           {SOCIAL_LINKS.map(({ key, title: linkTitle, icon }) => {
             const href = safeExternalUrl(social?.[key])

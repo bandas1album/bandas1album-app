@@ -7,7 +7,7 @@ import {
 } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { AuthState } from './types'
-import { useGetUser } from '@/api/Auth/GetUser'
+import { isAuthError, useGetUser } from '@/api/Auth/GetUser'
 
 const AuthContext = createContext<AuthState | undefined>(undefined)
 
@@ -37,7 +37,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   }, [queryClient])
 
   useEffect(() => {
-    if (error) {
+    if (isAuthError(error)) {
       logout()
     }
   }, [error, logout])

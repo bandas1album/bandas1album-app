@@ -14,7 +14,9 @@ export default function AlbumSpotifyEmbed({
   const embedUrl = safeSpotifyEmbedUrl(url)
   if (!embedUrl) return null
 
-  const title = 'Podcast de review do album'
+  const title = albumTitle
+    ? `Podcast de review do álbum ${albumTitle}`
+    : 'Podcast de review do álbum'
 
   return (
     <EmbedWrapper>
