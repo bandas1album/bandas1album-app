@@ -5,6 +5,11 @@ type RevalidateBody = {
   paths?: string[]
 }
 
+/** Espera antes de cada nova tentativa. */
+const RETRY_DELAYS_MS = [1000, 4000]
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
 function isAuthorized(req: NextApiRequest): boolean {
   const secret = process.env.REVALIDATE_SECRET
   if (!secret) {
@@ -71,18 +76,27 @@ export default async function handler(
   }
 
   const revalidated: string[] = []
-  const failed: { path: string; error: string }[] = []
+  let failed: { path: string; error: string }[] = []
+  let pending = Array.from(paths)
 
-  for (const path of Array.from(paths)) {
-    try {
-      await res.revalidate(path)
-      revalidated.push(path)
-    } catch (e) {
-      failed.push({
-        path,
-        error: e instanceof Error ? e.message : 'Revalidate failed'
-      })
+  // Quem falha volta para o fim da fila: o WordPress não lê esta resposta, então
+  // sem nova tentativa a página ficaria antiga até o ISR expirar.
+  for (let attempt = 0; pending.length > 0; attempt++) {
+    failed = []
+    for (const path of pending) {
+      try {
+        await res.revalidate(path)
+        revalidated.push(path)
+      } catch (e) {
+        const error = e instanceof Error ? e.message : 'Revalidate failed'
+        failed.push({ path, error })
+        console.error(`[revalidate] tentativa ${attempt + 1}: ${path}`, error)
+      }
     }
+
+    pending = failed.map(({ path }) => path)
+    if (attempt >= RETRY_DELAYS_MS.length) break
+    if (pending.length > 0) await sleep(RETRY_DELAYS_MS[attempt])
   }
 
   if (revalidated.length === 0) {

@@ -6,6 +6,9 @@
     }
   ],
   "functions": {
+    "src/pages/api/revalidate.ts": {
+      "maxDuration": 60
+    },
     "src/pages/api/cron/generate-sitemap.ts": {
       "maxDuration": 60
     },
