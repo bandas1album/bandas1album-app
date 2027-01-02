@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { css, styled, createGlobalStyle } from 'styled-components'
+import { css, keyframes, styled, createGlobalStyle } from 'styled-components'
 import { Button } from '@/styles/resets'
 
 export const PlayerChromeReset = createGlobalStyle`
@@ -103,6 +103,35 @@ export const PlayerVideo = styled.div`
   height: 48px;
   border-radius: 8px;
   background: #000;
+`
+
+/* Para no começo por um instante, para dar tempo de ler. */
+const roll = keyframes`
+  0%, 20% { transform: none; }
+  100% { transform: translateX(-50%); }
+`
+
+export const Marquee = styled.strong`
+  /* As duas cópias têm a mesma largura, então metade do caminho emenda. */
+  &[data-rolling] > span {
+    display: inline-flex;
+    animation: ${roll} calc(var(--marquee-duration) * 1.25) linear infinite;
+
+    > span {
+      padding-right: 32px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &[data-rolling] > span {
+      display: inline;
+      animation: none;
+
+      > span + span {
+        display: none;
+      }
+    }
+  }
 `
 
 export const MiniText = styled(Link)`

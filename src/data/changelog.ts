@@ -20,6 +20,34 @@ export type Release = {
  */
 export const changelog: Release[] = [
   {
+    version: '4.2.1',
+    date: '2027-01-02',
+    title: text(
+      'Ajustes no celular',
+      'Phone adjustments',
+      'Ajustes en el celular'
+    ),
+    improved: [
+      text(
+        'Créditos e álbuns parecidos viram carrosséis de ponta a ponta da tela, com título, ano e gênero nos parecidos.',
+        'Credits and similar albums are now edge-to-edge carousels, with title, year and genre on similar albums.',
+        'Los créditos y los álbumes similares ahora son carruseles de borde a borde, con título, año y género en los similares.'
+      ),
+      text(
+        'No player, o nome da faixa que não cabe na linha agora rola sozinho.',
+        'In the player, track names that do not fit the line now scroll by themselves.',
+        'En el reproductor, los nombres de canción que no caben en la línea ahora se desplazan solos.'
+      )
+    ],
+    fixed: [
+      text(
+        'No player, arraste para a esquerda para avançar e para a direita para voltar.',
+        'In the player, swipe left for the next track and right for the previous one.',
+        'En el reproductor, desliza a la izquierda para avanzar y a la derecha para volver.'
+      )
+    ]
+  },
+  {
     version: '4.2.0',
     date: '2027-01-02',
     title: text(

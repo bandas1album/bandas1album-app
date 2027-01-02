@@ -43,6 +43,7 @@ import { decodeBrokenUnicode } from '@/utils/decodeUnicode'
 import type Plyr from 'plyr'
 import 'plyr/dist/plyr.css'
 import { getMusicApp } from '@/utils/musicApp'
+import { Marquee } from './Marquee'
 import { useSwipe } from './useSwipe'
 import * as S from './styles'
 
@@ -1105,8 +1106,8 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
     })
   }
 
-  // Esquerda volta e direita avança.
-  const { offset, handlers } = useSwipe({ onLeft: playPrev, onRight: playNext })
+  // Como virar página: esquerda avança e direita volta.
+  const { offset, handlers } = useSwipe({ onLeft: playNext, onRight: playPrev })
 
   return (
     <PlayerContext.Provider value={value}>
@@ -1137,7 +1138,8 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
               title={t.player.backToAlbum}
               style={{ transform: `translateX(${offset}px)` }}
             >
-              <strong>{trackName}</strong>
+              {/* A chave faz a faixa nova começar a rolar do início. */}
+              <Marquee key={trackName}>{trackName}</Marquee>
               <span>
                 {artistName}
                 {remainingSeconds != null ? (

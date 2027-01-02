@@ -1,4 +1,5 @@
 import { styled } from 'styled-components'
+import { carousel } from '@/styles/carousel'
 
 export const CreditsWrapper = styled.section`
   display: flex;
@@ -61,5 +62,14 @@ export const CreditsList = styled.ul`
     padding: 0 16px;
     opacity: 0.75;
     font-size: 14px;
+  }
+
+  @media (max-width: 767px) {
+    ${carousel}
+    margin: 0 -32px;
+
+    > li {
+      width: 160px;
+    }
   }
 `
