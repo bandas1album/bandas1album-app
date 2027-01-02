@@ -86,8 +86,37 @@ export const pt = {
     favorite: 'Marcar como favorito',
     unfavorite: 'Desmarcar como favorito',
     listened: 'Marcar como ouvido',
-    unlistened: 'Desmarcar como ouvido',
-    showComments: 'Ver comentários'
+    unlistened: 'Desmarcar como ouvido'
+  },
+  comments: {
+    title: 'Comentários',
+    placeholder: 'O que você acha deste álbum?',
+    signInText: 'Entre na sua conta para comentar, responder e avaliar.',
+    signIn: 'Entrar',
+    empty: 'Ninguém comentou ainda.',
+    loadFailed: 'Não foi possível carregar os comentários.',
+    retry: 'Tentar de novo',
+    failed: 'Não deu certo. Tente de novo em instantes.',
+    send: 'Comentar',
+    sending: 'Enviando…',
+    cancel: 'Cancelar',
+    reply: 'Responder',
+    replyTo: (name: string) => `Responder a ${name}`,
+    like: (n: number) => `Gostei (${n})`,
+    dislike: (n: number) => `Não gostei (${n})`,
+    remove: 'Apagar',
+    confirmRemove: 'Confirmar: apagar?',
+    removed: 'Comentário apagado.',
+    pending: 'Aguardando aprovação. Por enquanto, só você vê este comentário.',
+    formatting: 'Formatação',
+    formats: {
+      bold: 'Negrito',
+      italic: 'Itálico',
+      strike: 'Tachado',
+      link: 'Link',
+      quote: 'Citação',
+      list: 'Lista'
+    }
   },
   notFound: {
     title: 'Página não encontrada',
@@ -138,14 +167,9 @@ export const pt = {
     albums: 'Álbuns',
     support: 'Apoie o projeto com Livepix',
     language: 'Idioma',
-    exploreBy: 'Explorar por',
-    genre: 'Gênero',
-    country: 'País',
-    decade: 'Década',
+    genres: 'Gêneros',
+    countries: 'Países',
     decades: 'Décadas',
-    decadeYears: (decade: string) => `Anos da década: ${decade}`,
-    showLess: 'Ver menos',
-    showAll: (total: number) => `Ver todos (${total})`,
     loadFailed: 'Não foi possível carregar.'
   },
   search: {
@@ -171,7 +195,7 @@ export const pt = {
   },
   consent: {
     label: 'Aviso de cookies',
-    text: 'Usamos cookies para entender as visitas e mostrar os comentários. Você escolhe.',
+    text: 'Usamos cookies para entender as visitas. Você escolhe.',
     learnMore: 'Saiba mais',
     reject: 'Recusar',
     accept: 'Aceitar'
@@ -257,12 +281,11 @@ export const pt = {
       'Com o seu aceite, usamos o Google Analytics para saber quais páginas são visitadas e o que é buscado no site. Sem o aceite, ele não é carregado.',
     accountTitle: 'Se você cria uma conta',
     account:
-      'Guardamos nome, usuário, e-mail, senha (de forma cifrada) e os álbuns que você marca como favoritos ou ouvidos. Usamos esses dados para manter a sua conta e recuperar a sua senha. Seu acesso fica salvo no navegador até você sair. A foto do perfil vem do Gravatar, a partir do seu e-mail.',
+      'Guardamos nome, usuário, e-mail, senha (de forma cifrada), os álbuns que você marca como favoritos ou ouvidos e os comentários que publica, que aparecem com o seu nome e a sua foto. Você pode apagar os seus comentários. Usamos esses dados para manter a sua conta e recuperar a sua senha. Seu acesso fica salvo no navegador até você sair. A foto do perfil vem do Gravatar, a partir do seu e-mail.',
     thirdPartyTitle: 'Serviços de terceiros',
     thirdParty:
       'Estes serviços podem usar cookies próprios e seguem suas próprias políticas:',
     thirdPartyList: [
-      'Disqus, nos comentários: com o aceite, carrega quando você chega a eles; sem o aceite, só se você tocar em “Ver comentários”.',
       'YouTube, quando você toca uma música.',
       'Spotify, nas páginas que têm review em podcast.'
     ],

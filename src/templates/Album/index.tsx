@@ -21,12 +21,7 @@ import AlbumDescription from './AlbumDescription'
 import AlbumCredits from './AlbumCredits'
 import AlbumSimilar from './AlbumSimilar'
 import AlbumSpotifyEmbed from './AlbumSpotifyEmbed'
-import dynamic from 'next/dynamic'
-
-const DisqusComments = dynamic(() => import('@/components/DisqusComments'), {
-  ssr: false,
-  loading: () => null
-})
+import AlbumComments from './AlbumComments'
 
 export default function AlbumTemplate(data: Album) {
   const locale = useLocale()
@@ -117,11 +112,7 @@ export default function AlbumTemplate(data: Album) {
           <AlbumTracklist album={data} list={data?.tracklist} />
         )}
         {data?.similar?.length ? <AlbumSimilar albums={data.similar} /> : null}
-        <DisqusComments
-          slug={data?.slug}
-          id={data?.slug}
-          title={data?.title}
-        ></DisqusComments>
+        {data?.slug ? <AlbumComments key={data.slug} slug={data.slug} /> : null}
       </S.AlbumContent>
     </>
   )

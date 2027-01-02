@@ -17,7 +17,7 @@ import {
   PersonCircle,
   Shuffle
 } from '@styled-icons/ionicons-outline'
-import Explore from './Explore'
+import FacetSection from './FacetSection'
 import { CardMenu } from '@/components/CardMenu'
 import { useGetMenu } from '@/api/Menu/GetMenu'
 import { handleScroll } from '@/utils/handleScroll'
@@ -29,11 +29,10 @@ import { gaEvent } from '@/lib/gtag'
 import { Heart } from '@styled-icons/ionicons-solid'
 
 type TabsMenuProps = {
-  opened: boolean
   onClose: () => void
 }
 
-export default function TabsMenu({ opened, onClose }: TabsMenuProps) {
+export default function TabsMenu({ onClose }: TabsMenuProps) {
   const t = useMessages()
   const router = useRouter()
   const { token } = useAuth()
@@ -90,6 +89,7 @@ export default function TabsMenu({ opened, onClose }: TabsMenuProps) {
 
       <MenuList>
         <details
+          name="menu"
           onToggle={(e) => {
             if (e.currentTarget.open) setAlbumsOpened(true)
           }}
@@ -121,7 +121,9 @@ export default function TabsMenu({ opened, onClose }: TabsMenuProps) {
           </Submenu>
         </details>
 
-        <Explore opened={opened} />
+        <FacetSection type="genre" title={t.menu.genres} />
+        <FacetSection type="country" title={t.menu.countries} />
+        <FacetSection type="released" title={t.menu.decades} />
       </MenuList>
 
       <MenuSocial>

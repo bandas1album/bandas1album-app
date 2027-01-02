@@ -76,8 +76,37 @@ export const en: Messages = {
     favorite: 'Add to favorites',
     unfavorite: 'Remove from favorites',
     listened: 'Mark as listened',
-    unlistened: 'Unmark as listened',
-    showComments: 'Show comments'
+    unlistened: 'Unmark as listened'
+  },
+  comments: {
+    title: 'Comments',
+    placeholder: 'What do you think of this album?',
+    signInText: 'Sign in to comment, reply and rate.',
+    signIn: 'Sign in',
+    empty: 'No comments yet.',
+    loadFailed: 'The comments could not be loaded.',
+    retry: 'Try again',
+    failed: 'Something went wrong. Try again in a moment.',
+    send: 'Comment',
+    sending: 'Sending…',
+    cancel: 'Cancel',
+    reply: 'Reply',
+    replyTo: (name) => `Reply to ${name}`,
+    like: (n) => `Like (${n})`,
+    dislike: (n) => `Dislike (${n})`,
+    remove: 'Delete',
+    confirmRemove: 'Confirm: delete?',
+    removed: 'Comment deleted.',
+    pending: 'Awaiting approval. For now, only you can see this comment.',
+    formatting: 'Formatting',
+    formats: {
+      bold: 'Bold',
+      italic: 'Italic',
+      strike: 'Strikethrough',
+      link: 'Link',
+      quote: 'Quote',
+      list: 'List'
+    }
   },
   notFound: {
     title: 'Page not found',
@@ -128,14 +157,9 @@ export const en: Messages = {
     albums: 'Albums',
     support: 'Support the project on Livepix',
     language: 'Language',
-    exploreBy: 'Explore by',
-    genre: 'Genre',
-    country: 'Country',
-    decade: 'Decade',
+    genres: 'Genres',
+    countries: 'Countries',
     decades: 'Decades',
-    decadeYears: (decade) => `Years in the ${decade}`,
-    showLess: 'Show less',
-    showAll: (total) => `Show all (${total})`,
     loadFailed: 'This could not be loaded.'
   },
   search: {
@@ -160,7 +184,7 @@ export const en: Messages = {
   },
   consent: {
     label: 'Cookie notice',
-    text: 'We use cookies to understand visits and show comments. You choose.',
+    text: 'We use cookies to understand visits. You choose.',
     learnMore: 'Learn more',
     reject: 'Reject',
     accept: 'Accept'
@@ -242,12 +266,11 @@ export const en: Messages = {
       'With your consent, we use Google Analytics to learn which pages are visited and what is searched for on the site. Without it, Google Analytics is not loaded.',
     accountTitle: 'If you create an account',
     account:
-      'We store your name, username, email, password (encrypted) and the albums you mark as favorites or listened. We use this data to maintain your account and recover your password. You stay signed in on your browser until you sign out. Your profile picture comes from Gravatar, based on your email.',
+      'We store your name, username, email, password (encrypted), the albums you mark as favorites or listened, and the comments you post, which appear with your name and picture. You can delete your comments. We use this data to maintain your account and recover your password. You stay signed in on your browser until you sign out. Your profile picture comes from Gravatar, based on your email.',
     thirdPartyTitle: 'Third-party services',
     thirdParty:
       'These services may use their own cookies and follow their own policies:',
     thirdPartyList: [
-      'Disqus, in the comments: with your consent, it loads when you reach them; without it, only if you tap “Show comments”.',
       'YouTube, when you play a song.',
       'Spotify, on pages that have a podcast review.'
     ],

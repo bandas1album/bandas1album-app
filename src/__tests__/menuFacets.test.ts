@@ -1,5 +1,5 @@
 import { getMessages } from '@/i18n'
-import { groupByDecade, sortByCount } from '@/utils/menuFacets'
+import { groupByDecade, sortByTitle } from '@/utils/menuFacets'
 
 const item = (title: string, count: number) => ({ title, slug: title, count })
 
@@ -22,12 +22,17 @@ describe('menuFacets', () => {
     expect(groupByDecade([item('', 13), item('abc', 1)], String)).toEqual([])
   })
 
-  it('ordena por quantidade e desempata pelo nome', () => {
+  it('ordena pelo nome, sem separar acentos nem minúsculas', () => {
     expect(
-      sortByCount(
-        [item('Soul', 7), item('Rock', 60), item('Blues', 7)],
-        'en'
+      sortByTitle(
+        [
+          item('Índia', 1),
+          item('soft rock', 7),
+          item('Itália', 2),
+          item('Rock', 60)
+        ],
+        'pt'
       ).map((i) => i.title)
-    ).toEqual(['Rock', 'Blues', 'Soul'])
+    ).toEqual(['Índia', 'Itália', 'Rock', 'soft rock'])
   })
 })

@@ -1,4 +1,4 @@
-import { styled } from 'styled-components'
+import { css, styled } from 'styled-components'
 import { Button } from '@/styles/resets'
 
 export const MenuNav = styled.nav`
@@ -24,18 +24,12 @@ export const MenuList = styled.div`
     margin-bottom: 16px;
   }
 
-  [open] {
-    summary {
-      background-color: var(--color-primary-400);
-    }
+  > [open] > summary {
+    background-color: var(--color-primary-400);
+  }
 
-    svg {
-      transform: rotate(180deg);
-    }
-
-    ul {
-      display: block;
-    }
+  [open] > summary svg {
+    transform: rotate(180deg);
   }
 `
 
@@ -81,6 +75,68 @@ export const MenuTitle = styled.summary`
     margin-left: auto;
     transform: rotate(0deg);
   }
+`
+
+const facetRow = css`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  color: var(--color-light);
+
+  strong {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 120%;
+  }
+
+  span {
+    font-size: 14px;
+    opacity: 0.5;
+  }
+
+  &:hover strong {
+    text-decoration: underline;
+  }
+`
+
+export const FacetLink = styled.a`
+  ${facetRow}
+`
+
+export const DecadeTitle = styled.summary`
+  ${facetRow}
+  cursor: pointer;
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  svg {
+    width: 16px;
+    margin-left: auto;
+  }
+`
+
+export const DecadeYears = styled.ul`
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 12px 0 4px;
+  padding: 0 0 0 16px;
+  list-style: none;
+`
+
+export const MenuMessage = styled.p`
+  font-size: 14px;
+  color: var(--color-primary-100);
+`
+
+export const MenuRetry = styled(Button)`
+  font-size: inherit;
+  color: var(--color-light);
+  text-decoration: underline;
 `
 
 export const MenuShortcuts = styled.div`

@@ -65,8 +65,37 @@ export const es: Messages = {
     favorite: 'Añadir a favoritos',
     unfavorite: 'Quitar de favoritos',
     listened: 'Marcar como escuchado',
-    unlistened: 'Desmarcar como escuchado',
-    showComments: 'Ver comentarios'
+    unlistened: 'Desmarcar como escuchado'
+  },
+  comments: {
+    title: 'Comentarios',
+    placeholder: '¿Qué te parece este álbum?',
+    signInText: 'Entra en tu cuenta para comentar, responder y valorar.',
+    signIn: 'Entrar',
+    empty: 'Todavía no hay comentarios.',
+    loadFailed: 'No se pudieron cargar los comentarios.',
+    retry: 'Intentar de nuevo',
+    failed: 'Algo salió mal. Vuelve a intentarlo en un momento.',
+    send: 'Comentar',
+    sending: 'Enviando…',
+    cancel: 'Cancelar',
+    reply: 'Responder',
+    replyTo: (name) => `Responder a ${name}`,
+    like: (n) => `Me gusta (${n})`,
+    dislike: (n) => `No me gusta (${n})`,
+    remove: 'Eliminar',
+    confirmRemove: 'Confirmar: ¿eliminar?',
+    removed: 'Comentario eliminado.',
+    pending: 'Pendiente de aprobación. Por ahora, solo tú ves este comentario.',
+    formatting: 'Formato',
+    formats: {
+      bold: 'Negrita',
+      italic: 'Cursiva',
+      strike: 'Tachado',
+      link: 'Enlace',
+      quote: 'Cita',
+      list: 'Lista'
+    }
   },
   notFound: {
     title: 'Página no encontrada',
@@ -117,14 +146,9 @@ export const es: Messages = {
     albums: 'Álbumes',
     support: 'Apoya el proyecto en Livepix',
     language: 'Idioma',
-    exploreBy: 'Explorar por',
-    genre: 'Género',
-    country: 'País',
-    decade: 'Década',
+    genres: 'Géneros',
+    countries: 'Países',
     decades: 'Décadas',
-    decadeYears: (decade) => `Años de la década: ${decade}`,
-    showLess: 'Ver menos',
-    showAll: (total) => `Ver todos (${total})`,
     loadFailed: 'No se pudo cargar.'
   },
   search: {
@@ -150,7 +174,7 @@ export const es: Messages = {
   },
   consent: {
     label: 'Aviso de cookies',
-    text: 'Usamos cookies para entender las visitas y mostrar los comentarios. Tú eliges.',
+    text: 'Usamos cookies para entender las visitas. Tú eliges.',
     learnMore: 'Más información',
     reject: 'Rechazar',
     accept: 'Aceptar'
@@ -236,12 +260,11 @@ export const es: Messages = {
       'Con tu consentimiento, usamos Google Analytics para saber qué páginas se visitan y qué se busca en el sitio. Sin él, Google Analytics no se carga.',
     accountTitle: 'Si creas una cuenta',
     account:
-      'Guardamos tu nombre, usuario, correo electrónico, contraseña (cifrada) y los álbumes que marcas como favoritos o escuchados. Usamos esos datos para mantener tu cuenta y recuperar tu contraseña. Tu acceso queda guardado en el navegador hasta que salgas. La foto de perfil viene de Gravatar, a partir de tu correo electrónico.',
+      'Guardamos tu nombre, usuario, correo electrónico, contraseña (cifrada), los álbumes que marcas como favoritos o escuchados y los comentarios que publicas, que aparecen con tu nombre y tu foto. Puedes eliminar tus comentarios. Usamos esos datos para mantener tu cuenta y recuperar tu contraseña. Tu acceso queda guardado en el navegador hasta que salgas. La foto de perfil viene de Gravatar, a partir de tu correo electrónico.',
     thirdPartyTitle: 'Servicios de terceros',
     thirdParty:
       'Estos servicios pueden usar sus propias cookies y siguen sus propias políticas:',
     thirdPartyList: [
-      'Disqus, en los comentarios: con tu consentimiento, se carga cuando llegas a ellos; sin él, solo si tocas “Ver comentarios”.',
       'YouTube, cuando reproduces una canción.',
       'Spotify, en las páginas que tienen una reseña en pódcast.'
     ],

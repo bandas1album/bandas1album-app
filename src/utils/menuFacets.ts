@@ -7,10 +7,10 @@ export type Decade = {
   years: MenuFacet[]
 }
 
-/** Mais álbuns primeiro; empate em ordem alfabética. */
-export function sortByCount(items: MenuFacet[], lang: string): MenuFacet[] {
-  return [...items].sort(
-    (a, b) => b.count - a.count || a.title.localeCompare(b.title, lang)
+/** Ordem alfabética do idioma da página. */
+export function sortByTitle(items: MenuFacet[], lang: string): MenuFacet[] {
+  return [...items].sort((a, b) =>
+    a.title.localeCompare(b.title, lang, { sensitivity: 'base' })
   )
 }
 
