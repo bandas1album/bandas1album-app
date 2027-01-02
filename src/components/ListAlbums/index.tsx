@@ -25,13 +25,7 @@ export default function ListAlbums({
         {albums?.pages?.map((page) =>
           page.data?.map((album) => (
             <li key={`album-${album.slug}`}>
-              <CardAlbum
-                artist={album.artist || ''}
-                slug={album.slug || ''}
-                cover={album.cover || ''}
-                cover_card={album.cover_card}
-                title={album.title || ''}
-              />
+              <CardAlbum {...album} />
             </li>
           ))
         )}

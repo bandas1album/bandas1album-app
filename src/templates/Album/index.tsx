@@ -97,7 +97,7 @@ export default function AlbumTemplate(data: Album) {
             title={decodeBrokenUnicode(data?.title)}
             artist={decodeBrokenUnicode(data?.artist)}
             genre={data?.genres}
-            country={data?.country}
+            country={data?.country ?? undefined}
             social={data?.links}
             year={data?.released?.split('-')[0]}
           />

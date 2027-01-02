@@ -1,5 +1,14 @@
 import Link from 'next/link'
 import styled from 'styled-components'
+import { Button } from '@/styles/resets'
+
+/** Só telas com mouse: no toque, a capa apenas abre o álbum. */
+const MOUSE = '@media (hover: hover) and (pointer: fine)'
+
+export const CardWrapper = styled.div`
+  position: relative;
+  height: 100%;
+`
 
 export const Card = styled.article`
   cursor: pointer;
@@ -66,5 +75,93 @@ export const CardTitle = styled.figcaption`
 
   span {
     font-size: 0.75rem;
+  }
+`
+
+/* Sobe por dentro da capa, sem ocupar espaço: os outros álbuns não se mexem. */
+export const CardInfo = styled.div`
+  display: none;
+
+  ${MOUSE} {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 48px 64px 12px 12px;
+    color: var(--color-light);
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.85) 60%);
+    opacity: 0;
+    transform: translateY(24px);
+    transition: 0.25s ease;
+    transition-property: opacity, transform;
+
+    ${CardWrapper}:hover &, ${CardWrapper}:focus-within & {
+      opacity: 1;
+      transform: none;
+    }
+
+    strong,
+    span {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+      font-size: 0.75rem;
+      line-height: 1.3;
+    }
+
+    strong {
+      font-size: 0.875rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+`
+
+/* Irmão do link, e não filho: o resto da capa continua abrindo o álbum. */
+export const CardPlay = styled(Button)`
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 2;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: clamp(36px, 28%, 48px);
+  aspect-ratio: 1/1;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--color-primary-500);
+  background-color: var(--color-light);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  transition: 0.2s ease;
+
+  svg {
+    width: 50%;
+  }
+
+  ${MOUSE} {
+    display: flex;
+    opacity: 0;
+    transform: translateY(8px);
+    transition-property: opacity, transform;
+
+    ${CardWrapper}:hover &, ${CardWrapper}:focus-within & {
+      opacity: 1;
+      transform: none;
+    }
+
+    ${CardWrapper} &&:hover {
+      transform: scale(1.06);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-light);
+    outline-offset: 2px;
   }
 `

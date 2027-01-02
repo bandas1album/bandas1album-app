@@ -1,37 +1,79 @@
+import { Pause, Play } from '@styled-icons/ionicons-solid'
+import { canPlayAlbum, useCoverPlay } from '@/contexts/PlayerContext'
 import { useMessages } from '@/i18n'
 import { Album } from '@/api/types/Album'
-import { Card, CardImage, CardLink, CardTitle } from './styles'
+import {
+  Card,
+  CardImage,
+  CardInfo,
+  CardLink,
+  CardPlay,
+  CardTitle,
+  CardWrapper
+} from './styles'
 
-const CardAlbum = ({ artist, cover, cover_card, slug, title }: Album) => {
+const PlayButton = ({ album }: { album: Album }) => {
+  const t = useMessages()
+  const { activeSlug, isPlaying, playAlbum } = useCoverPlay()
+  const playing = isPlaying && activeSlug === album.slug
+
+  return (
+    <CardPlay
+      type="button"
+      aria-label={
+        playing ? t.album.pause(album.title) : t.album.play(album.title)
+      }
+      onClick={() => playAlbum(album)}
+    >
+      {playing ? <Pause /> : <Play />}
+    </CardPlay>
+  )
+}
+
+const CardAlbum = (album: Album) => {
+  const { artist, cover, cover_card, slug, title } = album
+  const details = [album.released?.slice(0, 4), album.country?.title]
+    .filter(Boolean)
+    .join(' · ')
   const t = useMessages()
   if (!slug) return null
 
   return (
-    <CardLink prefetch={false} href={`/album/${slug}`} title={title}>
-      <Card>
-        <CardImage>
+    <CardWrapper>
+      <CardLink prefetch={false} href={`/album/${slug}`}>
+        <Card>
+          <CardImage>
+            {cover ? (
+              // next/image está em modo unoptimized e descartaria o srcset.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={cover}
+                srcSet={
+                  cover_card ? `${cover} 176w, ${cover_card} 400w` : undefined
+                }
+                sizes="(max-width: 520px) 50vw, 190px"
+                alt={t.album.cardAlt(title ?? '', artist ?? '')}
+                loading="lazy"
+                decoding="async"
+              />
+            ) : (
+              <CardTitle>
+                <strong>{title}</strong>
+                <span>{artist}</span>
+              </CardTitle>
+            )}
+          </CardImage>
           {cover ? (
-            // next/image está em modo unoptimized e descartaria o srcset.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={cover}
-              srcSet={
-                cover_card ? `${cover} 176w, ${cover_card} 400w` : undefined
-              }
-              sizes="(max-width: 520px) 50vw, 190px"
-              alt={t.album.cardAlt(title ?? '', artist ?? '')}
-              loading="lazy"
-              decoding="async"
-            />
-          ) : (
-            <CardTitle>
+            <CardInfo aria-hidden="true">
               <strong>{title}</strong>
               <span>{artist}</span>
-            </CardTitle>
-          )}
-        </CardImage>
-      </Card>
-    </CardLink>
+              {details ? <span>{details}</span> : null}
+            </CardInfo>
+          ) : null}
+        </Card>
+      </CardLink>
+      {canPlayAlbum(album) ? <PlayButton album={album} /> : null}
+    </CardWrapper>
   )
 }
 

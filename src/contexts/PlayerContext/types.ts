@@ -46,4 +46,11 @@ export type PlayerState = {
   isTrackPlayable: (album: Album, trackIndex: number) => boolean
 }
 
+export type CoverPlayState = {
+  /** Álbum aberto no player, tocando ou pausado. */
+  activeSlug: string | null
+  isPlaying: boolean
+  playAlbum: (album: Album) => void
+}
+
 export type PlayableTrack = AlbumTrack & { youtube_id: string }

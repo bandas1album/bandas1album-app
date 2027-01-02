@@ -18,7 +18,12 @@ import {
 } from '@styled-icons/ionicons-solid'
 import { useMessages } from '@/i18n'
 import type { Album } from '@/api/types/Album'
-import type { PlayerAlbumMeta, PlayerQueueTrack, PlayerState } from './types'
+import type {
+  CoverPlayState,
+  PlayerAlbumMeta,
+  PlayerQueueTrack,
+  PlayerState
+} from './types'
 import {
   extractYouTubeId,
   extractYouTubePlaylistId,
@@ -39,6 +44,12 @@ const useIsomorphicLayoutEffect =
   typeof window !== 'undefined' ? useLayoutEffect : useEffect
 
 const PlayerContext = createContext<PlayerState | undefined>(undefined)
+
+/**
+ * Só o que os botões das capas usam. Separado do `PlayerContext` porque aquele
+ * muda várias vezes por segundo, e uma listagem pode ter centenas de capas.
+ */
+const CoverPlayContext = createContext<CoverPlayState | undefined>(undefined)
 
 const PLYR_OPTIONS = {
   controls: [] as string[],
@@ -61,7 +72,9 @@ const PLYR_OPTIONS = {
   }
 }
 
-export function buildQueue(album: Album): PlayerQueueTrack[] {
+export function buildQueue(
+  album: Pick<Album, 'tracklist'>
+): PlayerQueueTrack[] {
   return (album.tracklist ?? [])
     .map((track, index) => ({
       youtubeId: resolveTrackYouTubeId(track),
@@ -73,7 +86,9 @@ export function buildQueue(album: Album): PlayerQueueTrack[] {
 }
 
 /** Faixas com vídeo, playlist ou vídeo único do álbum: algo dá para tocar. */
-export function canPlayAlbum(album: Album): boolean {
+export function canPlayAlbum(
+  album: Pick<Album, 'links' | 'tracklist'>
+): boolean {
   const url = album.links?.youtube
   return (
     buildQueue(album).length > 0 ||
@@ -982,6 +997,12 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
     return () => root.removeAttribute('data-miniplayer')
   }, [isPipMode])
 
+  const activeSlug = hasSession ? album?.slug ?? null : null
+  const coverPlay = useMemo<CoverPlayState>(
+    () => ({ activeSlug, isPlaying, playAlbum }),
+    [activeSlug, isPlaying, playAlbum]
+  )
+
   const value = useMemo<PlayerState>(
     () => ({
       album,
@@ -1047,7 +1068,9 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
   return (
     <PlayerContext.Provider value={value}>
       <S.PlayerChromeReset />
-      {children}
+      <CoverPlayContext.Provider value={coverPlay}>
+        {children}
+      </CoverPlayContext.Provider>
       <S.PlayerShell
         $visible={hasSession}
         $mode={playerMode}
@@ -1142,6 +1165,14 @@ export const usePlayer = () => {
   const context = useContext(PlayerContext)
   if (!context) {
     throw new Error('usePlayer must be used within PlayerProvider')
+  }
+  return context
+}
+
+export const useCoverPlay = () => {
+  const context = useContext(CoverPlayContext)
+  if (!context) {
+    throw new Error('useCoverPlay must be used within PlayerProvider')
   }
   return context
 }

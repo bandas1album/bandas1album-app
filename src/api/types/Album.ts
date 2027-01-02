@@ -61,7 +61,7 @@ export type Album = {
   released?: string
   /** ISO datetime from WP post_modified (list endpoint). */
   modified?: string
-  country?: AlbumCountry
+  country?: AlbumCountry | null
   label?: string
   links?: AlbumLinks
   /** Normalized Spotify podcast embed URL (episode/show). */
