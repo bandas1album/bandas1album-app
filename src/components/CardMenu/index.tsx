@@ -26,7 +26,7 @@ export function CardMenu({ image, title, subtitle }: CardMenuProps) {
       )}
 
       <div className="card-infos">
-        {title ? <CardTitle>{title}</CardTitle> : ''}
+        {title ? <CardTitle className="card-title">{title}</CardTitle> : ''}
         {subtitle ? <CardSubtitle>{subtitle}</CardSubtitle> : ''}
       </div>
     </Card>

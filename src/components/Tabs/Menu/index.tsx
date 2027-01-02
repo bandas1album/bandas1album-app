@@ -1,4 +1,5 @@
 import {
+  MenuAction,
   MenuFooter,
   MenuList,
   MenuNav,
@@ -7,45 +8,78 @@ import {
   Submenu
 } from './styles'
 import Link from 'next/link'
-import { ChevronDownCircle } from '@styled-icons/ionicons-outline'
+import { useState } from 'react'
+import { useRouter } from 'next/router'
+import {
+  ChevronDownCircle,
+  PersonCircle,
+  Shuffle
+} from '@styled-icons/ionicons-outline'
 import { CardMenu } from '@/components/CardMenu'
 import { useGetMenu } from '@/api/Menu/GetMenu'
 import { handleScroll } from '@/utils/handleScroll'
 import { Instagram, Spotify, Tiktok, Youtube } from '@styled-icons/fa-brands'
+import { useAuth } from '@/contexts/AuthContext'
+import { useAuthUI } from '@/contexts/AuthUIContext'
+import { getRandomAlbumSlug } from '@/api/Albums/GetRandomAlbum'
+import { gaEvent } from '@/lib/gtag'
 import { Heart } from '@styled-icons/ionicons-solid'
 
-export default function TabsMenu() {
+export default function TabsMenu({ onClose }: { onClose: () => void }) {
+  const router = useRouter()
+  const { token } = useAuth()
+  const { open: openAuth } = useAuthUI()
+  // Cada lista só é buscada quando a pessoa abre a seção pela primeira vez.
+  const [opened, setOpened] = useState<Record<string, boolean>>({})
+  const [random, setRandom] = useState<'idle' | 'loading' | 'error'>('idle')
+
+  const markOpened = (type: string, isOpen: boolean) => {
+    if (isOpen) setOpened((prev) => ({ ...prev, [type]: true }))
+  }
+
+  const goToRandomAlbum = async () => {
+    setRandom('loading')
+    try {
+      const slug = await getRandomAlbumSlug(router.query.slug)
+      gaEvent('random_album', { album_slug: slug })
+      await router.push(`/album/${slug}`)
+      setRandom('idle')
+      onClose()
+    } catch {
+      setRandom('error')
+    }
+  }
+
   const {
     data: albums,
     isFetching: albumsIsLoading,
-    refetch: getAlbums,
     fetchNextPage: getAlbumsNextPage
-  } = useGetMenu('album')
+  } = useGetMenu('album', !!opened.album)
   const {
     data: genres,
     isFetching: genresIsLoading,
-    refetch: getGenres,
     fetchNextPage: getGenresNextPage
-  } = useGetMenu('genre')
+  } = useGetMenu('genre', !!opened.genre)
   const {
     data: countries,
     isFetching: countriesIsLoading,
-    refetch: getCountries,
     fetchNextPage: getCountriesNextPage
-  } = useGetMenu('country')
+  } = useGetMenu('country', !!opened.country)
   const {
     data: years,
     isFetching: yearsIsLoading,
-    refetch: getYears,
     fetchNextPage: getYearsNextPage
-  } = useGetMenu('released')
+  } = useGetMenu('released', !!opened.released)
 
   const year = new Date().getFullYear()
 
   return (
     <MenuNav>
       <MenuList>
-        <details name="menu" onClick={() => getAlbums()}>
+        <details
+          name="menu"
+          onToggle={(e) => markOpened('album', e.currentTarget.open)}
+        >
           <MenuTitle>
             <span>Álbuns</span>
             <ChevronDownCircle />
@@ -73,7 +107,10 @@ export default function TabsMenu() {
           </Submenu>
         </details>
 
-        <details name="menu" onClick={() => getGenres()}>
+        <details
+          name="menu"
+          onToggle={(e) => markOpened('genre', e.currentTarget.open)}
+        >
           <MenuTitle>
             <span>Gêneros</span>
             <ChevronDownCircle />
@@ -95,7 +132,10 @@ export default function TabsMenu() {
           </Submenu>
         </details>
 
-        <details name="menu" onClick={() => getCountries()}>
+        <details
+          name="menu"
+          onToggle={(e) => markOpened('country', e.currentTarget.open)}
+        >
           <MenuTitle>
             <span>País de lançamento</span>
             <ChevronDownCircle />
@@ -119,7 +159,10 @@ export default function TabsMenu() {
           </Submenu>
         </details>
 
-        <details name="menu" onClick={() => getYears()}>
+        <details
+          name="menu"
+          onToggle={(e) => markOpened('released', e.currentTarget.open)}
+        >
           <MenuTitle>
             <span>Ano de lançamento</span>
             <ChevronDownCircle />
@@ -140,6 +183,28 @@ export default function TabsMenu() {
             )}
           </Submenu>
         </details>
+
+        <MenuAction
+          type="button"
+          disabled={random === 'loading'}
+          onClick={goToRandomAlbum}
+        >
+          <span aria-live="polite">
+            {random === 'error' ? 'Tentar de novo' : 'Álbum aleatório'}
+          </span>
+          <Shuffle aria-hidden="true" />
+        </MenuAction>
+
+        <MenuAction
+          type="button"
+          onClick={() => {
+            onClose()
+            openAuth()
+          }}
+        >
+          <span>{token ? 'Minha conta' : 'Entrar'}</span>
+          <PersonCircle aria-hidden="true" />
+        </MenuAction>
       </MenuList>
 
       <MenuSocial>
@@ -196,6 +261,7 @@ export default function TabsMenu() {
       </MenuSocial>
 
       <MenuFooter>
+        <Link href="/sobre/privacidade">Privacidade</Link>
         <strong>Bandas 1 Álbum © 2021-{year}</strong>
       </MenuFooter>
     </MenuNav>

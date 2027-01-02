@@ -1,8 +1,7 @@
 import { Album } from '@/api/types/Album'
 import { Card, CardImage, CardLink, CardTitle } from './styles'
-import Image from 'next/image'
 
-const CardAlbum = ({ artist, cover, slug, title }: Album) => {
+const CardAlbum = ({ artist, cover, cover_card, slug, title }: Album) => {
   if (!slug) return null
 
   return (
@@ -10,13 +9,17 @@ const CardAlbum = ({ artist, cover, slug, title }: Album) => {
       <Card>
         <CardImage>
           {cover ? (
-            <Image
+            // next/image está em modo unoptimized e descartaria o srcset.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
               src={cover}
+              srcSet={
+                cover_card ? `${cover} 176w, ${cover_card} 400w` : undefined
+              }
+              sizes="(max-width: 520px) 50vw, 190px"
               alt={`Álbum ${title} de ${artist}`}
-              fill
-              sizes="(max-width: 768px) 50vw, 160px"
-              style={{ objectFit: 'cover' }}
               loading="lazy"
+              decoding="async"
             />
           ) : (
             <CardTitle>

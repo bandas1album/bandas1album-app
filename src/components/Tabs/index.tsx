@@ -88,7 +88,7 @@ export default function Tabs() {
         hidden={!isOpenedMenu}
         $opened={isOpenedMenu}
       >
-        <TabsMenu />
+        <TabsMenu onClose={() => setOpenedTabs({ state: false, tab: '' })} />
       </TabsItem>
       <TabsWrapper $opened={openedTabs.state}>
         <TabsButton

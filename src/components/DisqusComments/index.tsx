@@ -1,6 +1,7 @@
 import { DiscussionEmbed } from 'disqus-react'
 import { CommentsWrapper } from './styles'
 import { useEffect, useRef, useState } from 'react'
+import { useConsent } from '@/lib/consent'
 import { ButtonFull } from '@/components/Buttons/ButtonFull'
 
 type TDisqusComments = {
@@ -23,6 +24,8 @@ type DisqusWindow = Window & {
 export default function DisqusComments({ slug, id, title }: TDisqusComments) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const [shouldLoad, setShouldLoad] = useState(false)
+  // O Disqus usa cookies próprios: sem aceite, só carrega no clique.
+  const canAutoLoad = useConsent() === 'accepted'
   const disqusShortname = 'bandas1album'
   const pageUrl = `https://bandas1album.com.br/album/${slug}`
   const disqusConfig = {
@@ -32,7 +35,7 @@ export default function DisqusComments({ slug, id, title }: TDisqusComments) {
   }
 
   useEffect(() => {
-    if (shouldLoad || !containerRef.current) return
+    if (!canAutoLoad || shouldLoad || !containerRef.current) return
 
     const node = containerRef.current
     const observer = new IntersectionObserver(
@@ -47,7 +50,7 @@ export default function DisqusComments({ slug, id, title }: TDisqusComments) {
 
     observer.observe(node)
     return () => observer.disconnect()
-  }, [shouldLoad])
+  }, [canAutoLoad, shouldLoad])
 
   // Navegação SPA: se o embed já existe, reset em vez de reinjetar embed.js
   useEffect(() => {

@@ -35,7 +35,7 @@ import type {
   AlbumLinks
 } from '@/api/types/Album'
 import type { ReactNode } from 'react'
-import { firstPlayableTrackIndex, usePlayer } from '@/contexts/PlayerContext'
+import { canPlayAlbum, usePlayer } from '@/contexts/PlayerContext'
 
 type AlbumInfoProps = {
   album: Album
@@ -72,7 +72,7 @@ export default function AlbumInfo({
   social
 }: AlbumInfoProps) {
   const { playAlbum, isAlbumActive, isPlaying } = usePlayer()
-  const canPlay = firstPlayableTrackIndex(album) >= 0
+  const canPlay = canPlayAlbum(album)
   const showPause = canPlay && isAlbumActive(album.slug) && isPlaying
 
   return (

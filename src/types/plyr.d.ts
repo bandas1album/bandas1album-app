@@ -24,6 +24,12 @@ declare module 'plyr' {
 
   export default class Plyr {
     constructor(target: string | Element, options?: PlyrOptions)
+    /** YT.Player por trás do Plyr (provider youtube). */
+    embed?: {
+      getPlaylist?: () => string[] | null
+      getPlaylistIndex?: () => number
+      nextVideo?: () => void
+    }
     get playing(): boolean
     get paused(): boolean
     get currentTime(): number

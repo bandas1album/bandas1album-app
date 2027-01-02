@@ -4,6 +4,7 @@ export type PlayerQueueTrack = {
   youtubeId: string
   name: string
   duration: string
+  /** Posição na lista de faixas; -1 quando o vídeo não casa com uma faixa. */
   index: number
 }
 
@@ -39,7 +40,8 @@ export type PlayerState = {
     albumSlug: string,
     trackIndex: number
   ) => string | null
-  firstPlayableTrackIndex: (album: Album) => number
+  /** true se a faixa tem vídeo próprio ou foi casada com a playlist do álbum */
+  isTrackPlayable: (album: Album, trackIndex: number) => boolean
 }
 
 export type PlayableTrack = AlbumTrack & { youtube_id: string }

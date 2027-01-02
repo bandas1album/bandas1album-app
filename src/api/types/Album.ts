@@ -54,6 +54,8 @@ export type Album = {
   description?: string
   meta_description?: string
   cover: string
+  /** Capa de 400px das listagens; null enquanto o WP não a gerou. */
+  cover_card?: string | null
   artist?: string
   genres?: AlbumGenre[]
   released?: string

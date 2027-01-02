@@ -11,7 +11,12 @@ export const Button = styled.button`
   text-decoration: none;
   text-align: center;
   background-color: transparent;
-  outline: 0; // Estilizar o outline com box-shadow
+  outline: 0;
+
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+  }
 
   &:not(:disabled):not(.disabled) {
     cursor: pointer;

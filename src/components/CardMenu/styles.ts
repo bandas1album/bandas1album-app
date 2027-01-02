@@ -13,7 +13,7 @@ export const Card = styled.article`
     box-shadow: 0 0 0 4px var(--color-primary-700);
   }
 
-  &:hover h2 {
+  &:hover .card-title {
     text-decoration: underline;
   }
 `
@@ -27,14 +27,16 @@ export const CardImage = styled.figure`
   overflow: hidden;
 `
 
-export const CardTitle = styled.h2`
+export const CardTitle = styled.strong`
+  display: block;
   font-size: 16px;
   font-weight: 600;
   margin: 0;
   line-height: 120%;
 `
 
-export const CardSubtitle = styled.h3`
+export const CardSubtitle = styled.span`
+  display: block;
   font-size: 14px;
   font-weight: 400;
   margin: 0;

@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { debounce } from 'lodash'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import debounce from 'lodash/debounce'
 import { HelpCircle } from '@styled-icons/ionicons-outline'
 import {
   SearchAutocomplete,
@@ -27,62 +27,46 @@ type SearchCountry = NonNullable<
 // Envolve em <u> os trechos do texto que casam com o termo buscado
 // (case-insensitive), destacando o que foi digitado no input.
 function highlightMatch(text: string, term: string) {
-  const query = term.trim()
-  if (!query) return text
+  const words = term.split(/\s+/).filter(Boolean)
+  if (!words.length) return text
 
-  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const parts = text.split(new RegExp(`(${escaped})`, 'gi'))
+  const escaped = words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  const parts = text.split(new RegExp(`(${escaped.join('|')})`, 'gi'))
 
+  // Com um grupo de captura, os trechos encontrados caem nos índices ímpares.
   return parts.map((part, index) =>
-    part.toLowerCase() === query.toLowerCase() ? (
-      <u key={index}>{part}</u>
-    ) : (
-      part
-    )
+    index % 2 ? <u key={index}>{part}</u> : part
   )
 }
 
 export default function TabsSearch({ focus }: { focus: boolean }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [search, setSearch] = useState('')
-  const [error, setError] = useState(false)
-  const { refetch, data: autocomplete } = useGetAlbumsSearch(search)
+  const applySearch = useMemo(
+    () => debounce((value: string) => setSearch(value.trim()), 500),
+    []
+  )
+  const { data, isError, isPlaceholderData } = useGetAlbumsSearch(search)
+
+  const hasTerm = search.length >= 2
+  const autocomplete = hasTerm ? data : undefined
+  const results = autocomplete?.data
+  const hasResults = Boolean(
+    results?.albums?.length ||
+      results?.genres?.length ||
+      results?.countries?.length
+  )
+  const isSettled = hasTerm && data !== undefined && !isPlaceholderData
+  const notFound = isSettled && !isError && !hasResults
+
+  useEffect(() => () => applySearch.cancel(), [applySearch])
 
   useEffect(() => {
-    setError(false)
-
-    if (search.length) {
-      refetch()
-        .then((res) => {
-          const hasAlbums = !!(
-            res.data?.data?.albums && res.data.data.albums.length
-          )
-          const hasGenres = !!(
-            res.data?.data?.genres && res.data.data.genres.length
-          )
-          const hasCountries = !!(
-            res.data?.data?.countries && res.data.data.countries.length
-          )
-          const hasResults = hasAlbums || hasGenres || hasCountries
-          const term = search.trim()
-
-          if (term.length >= 2) {
-            if (hasResults) {
-              gaEvent('search', { search_term: term.slice(0, 100) })
-            } else {
-              gaEvent('search_no_results', { search_term: term.slice(0, 100) })
-            }
-          }
-
-          if (!hasResults) {
-            setError(true)
-          }
-        })
-        .catch(() => {
-          setError(true)
-        })
-    }
-  }, [search, refetch])
+    if (!isSettled) return
+    gaEvent(hasResults ? 'search' : 'search_no_results', {
+      search_term: search.slice(0, 100)
+    })
+  }, [isSettled, hasResults, search])
 
   useEffect(() => {
     // Ao abrir a busca, foca o input (abre o teclado no mobile).
@@ -96,11 +80,19 @@ export default function TabsSearch({ focus }: { focus: boolean }) {
   }, [focus])
 
   return (
-    <SearchForm className="m-tabs-search">
+    <SearchForm
+      className="m-tabs-search"
+      onSubmit={(event) => {
+        // Enter busca na hora, sem recarregar a página.
+        event.preventDefault()
+        applySearch.flush()
+      }}
+    >
       <SearchControl className="m-tabs-search__control">
         <SearchInput
           ref={inputRef}
-          onChange={debounce((e) => setSearch(e.target.value), 500)}
+          onChange={(e) => applySearch(e.target.value)}
+          aria-label="Buscar por álbum, banda, gênero ou país"
           type="text"
           placeholder="Faça sua busca"
         />
@@ -114,14 +106,16 @@ export default function TabsSearch({ focus }: { focus: boolean }) {
         </SearchHelp>
       </SearchControl>
 
-      {error ? (
-        <SearchError>
+      {hasTerm && isError ? (
+        <SearchError role="alert">
+          A busca não respondeu. Tente de novo em instantes.
+        </SearchError>
+      ) : notFound ? (
+        <SearchError role="status">
           Não foi possível encontrar o álbum, banda/artista, gênero ou país
           buscado.
         </SearchError>
-      ) : (
-        ''
-      )}
+      ) : null}
 
       <SearchAutocomplete className="m-tabs-search__autocomplete">
         {autocomplete?.data?.albums?.length &&

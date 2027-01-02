@@ -17,7 +17,7 @@ const getMenu = async ({ pageParam = 1, type }: GetMenuParams) => {
   return res.json() as Promise<GetMenuResponse>
 }
 
-export const useGetMenu = (type: string) => {
+export const useGetMenu = (type: string, enabled: boolean) => {
   return useInfiniteQuery({
     queryKey: ['menu', type],
     queryFn: ({ pageParam = 1 }) => getMenu({ pageParam, type }),
@@ -32,6 +32,8 @@ export const useGetMenu = (type: string) => {
       return undefined
     },
 
-    initialPageParam: 1
+    initialPageParam: 1,
+    enabled,
+    staleTime: 60 * 60 * 1000
   })
 }

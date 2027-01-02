@@ -16,7 +16,10 @@ export const createUser = async (params: TCreateUserParams) => {
   })
 
   if (!res.ok) {
-    throw new Error('Failed to create account')
+    const data = (await res.json().catch(() => null)) as {
+      message?: string
+    } | null
+    throw new Error(data?.message || '')
   }
 
   return res.json() as Promise<TCreateUserResponse>

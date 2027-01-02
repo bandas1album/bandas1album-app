@@ -87,6 +87,8 @@ export const useGetAlbums = (
     initialData: options?.initialData,
     initialDataUpdatedAt: options?.initialData ? Date.now() : undefined,
     staleTime: options?.initialData ? 60 * 60 * 1000 : 60 * 1000,
+    // Mantém as páginas já carregadas para quem ouve um álbum e volta à lista.
+    gcTime: 60 * 60 * 1000,
     refetchOnMount: false,
     refetchOnWindowFocus: false
   })

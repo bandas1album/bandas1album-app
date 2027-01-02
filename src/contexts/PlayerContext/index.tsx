@@ -12,7 +12,11 @@ import { Pause, Play } from '@styled-icons/ionicons-solid'
 import { Open } from '@styled-icons/ionicons-outline'
 import type { Album } from '@/api/types/Album'
 import type { PlayerAlbumMeta, PlayerQueueTrack, PlayerState } from './types'
-import { resolveTrackYouTubeId } from '@/utils/youtube'
+import {
+  extractYouTubeId,
+  extractYouTubePlaylistId,
+  resolveTrackYouTubeId
+} from '@/utils/youtube'
 import type Plyr from 'plyr'
 import 'plyr/dist/plyr.css'
 import * as S from './styles'
@@ -54,10 +58,33 @@ export function buildQueue(album: Album): PlayerQueueTrack[] {
     .filter((track) => track.youtubeId !== '')
 }
 
-export function firstPlayableTrackIndex(album: Album): number {
-  return (album.tracklist ?? []).findIndex(
-    (track) => resolveTrackYouTubeId(track) !== ''
+/** Faixas com vídeo, playlist ou vídeo único do álbum: algo dá para tocar. */
+export function canPlayAlbum(album: Album): boolean {
+  const url = album.links?.youtube
+  return (
+    buildQueue(album).length > 0 ||
+    extractYouTubePlaylistId(url) !== '' ||
+    extractYouTubeId(url) !== ''
   )
+}
+
+/**
+ * Casa os vídeos da playlist com a lista de faixas. Só quando a quantidade é
+ * igual; senão (faixas bônus, outra edição) o nome exibido poderia ser errado.
+ */
+export function buildPlaylistQueue(
+  videoIds: string[],
+  album: Pick<Album, 'title' | 'tracklist'>
+): PlayerQueueTrack[] {
+  const tracks = album.tracklist ?? []
+  const matches = tracks.length === videoIds.length
+
+  return videoIds.map((youtubeId, index) => ({
+    youtubeId,
+    name: matches ? tracks[index].name : album.title,
+    duration: matches ? tracks[index].duration : '',
+    index: matches ? index : -1
+  }))
 }
 
 export function formatPlayerClock(totalSeconds: number): string {
@@ -70,6 +97,11 @@ export function formatPlayerClock(totalSeconds: number): string {
 function isValidYouTubeId(id: string): boolean {
   return /^[a-zA-Z0-9_-]{11}$/.test(id)
 }
+
+const albumPlaylistId = (album: Album) =>
+  extractYouTubePlaylistId(album.links?.youtube)
+
+type PlayerSource = { videoId: string } | { playlistId: string }
 
 type CoverRect = { top: number; left: number; width: number; height: number }
 
@@ -101,6 +133,10 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
   const prevModeRef = useRef<'pip' | 'cover' | null>(null)
   /** Construtor do Plyr pré-carregado — evita await no primeiro toque (gesto mobile). */
   const plyrCtorRef = useRef<typeof Plyr | null>(null)
+  /** Álbum tocando pela playlist do YouTube (ela avança as faixas sozinha). */
+  const playlistAlbumRef = useRef<Album | null>(null)
+  /** Filas descobertas ao abrir as playlists, por slug. */
+  const playlistQueuesRef = useRef(new Map<string, PlayerQueueTrack[]>())
 
   const hasSession = currentIndex != null
   const isCoverMode = Boolean(
@@ -234,8 +270,48 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
     }
   }, [album?.slug, currentIndex, coverSlug, updateCoverRect])
 
+  /** A playlist só revela seus vídeos depois de aberta; aí vira uma fila normal. */
+  const syncPlaylist = useCallback((player: Plyr) => {
+    const playlistAlbum = playlistAlbumRef.current
+    if (!playlistAlbum || playerRef.current !== player) return
+
+    const videoIds = player.embed?.getPlaylist?.()
+    if (!videoIds?.length) return
+
+    const { slug } = playlistAlbum
+    let nextQueue = playlistQueuesRef.current.get(slug)
+    if (!nextQueue) {
+      nextQueue = buildPlaylistQueue(videoIds, playlistAlbum)
+      playlistQueuesRef.current.set(slug, nextQueue)
+    }
+    if (queueRef.current !== nextQueue) {
+      queueRef.current = nextQueue
+      setQueue(nextQueue)
+    }
+
+    const index = player.embed?.getPlaylistIndex?.() ?? 0
+    const current = nextQueue[index]
+    if (!current) return
+    loadedVideoIdRef.current = current.youtubeId
+    if (currentIndexRef.current !== index) {
+      currentIndexRef.current = index
+      setCurrentIndex(index)
+    }
+  }, [])
+
   const bindPlayerEvents = useCallback(
     (player: Plyr) => {
+      player.on('playing', () => syncPlaylist(player))
+      player.on('error', () => {
+        if (playerRef.current !== player) return
+        const index = currentIndexRef.current ?? 0
+        if (playlistAlbumRef.current && index < queueRef.current.length - 1) {
+          player.embed?.nextVideo?.()
+          return
+        }
+        wantPlayingRef.current = false
+        setPlayingState(false)
+      })
       player.on('play', () => {
         wantPlayingRef.current = true
         setPlayingState(true)
@@ -245,6 +321,13 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
         syncProgress()
       })
       player.on('ended', () => {
+        // No meio da playlist, o próprio YouTube passa para a próxima.
+        if (
+          playlistAlbumRef.current &&
+          (currentIndexRef.current ?? 0) < queueRef.current.length - 1
+        ) {
+          return
+        }
         wantPlayingRef.current = true
         playNextRef.current()
       })
@@ -252,7 +335,7 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
         syncProgress()
       })
     },
-    [setPlayingState, syncProgress]
+    [setPlayingState, syncPlaylist, syncProgress]
   )
 
   /**
@@ -260,14 +343,18 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
    * O iframe do YouTube precisa nascer no mesmo tick do click para o autoplay funcionar.
    */
   const createPlayerSync = useCallback(
-    (youtubeId: string, autoplay: boolean): Plyr | null => {
+    (source: PlayerSource, autoplay: boolean): Plyr | null => {
       const PlyrCtor = plyrCtorRef.current
       const host = playerHostRef.current
-      if (!PlyrCtor || !host || !isValidYouTubeId(youtubeId)) return null
+      const youtubeId = 'videoId' in source ? source.videoId : ''
+      const playlistId = 'playlistId' in source ? source.playlistId : ''
+      if (!PlyrCtor || !host) return null
+      if (!playlistId && !isValidYouTubeId(youtubeId)) return null
 
       const target = document.createElement('div')
       target.dataset.plyrProvider = 'youtube'
-      target.dataset.plyrEmbedId = youtubeId
+      // "videoseries" é o ID que o YouTube usa para embutir uma playlist.
+      target.dataset.plyrEmbedId = youtubeId || 'videoseries'
       host.replaceChildren(target)
 
       const player = new PlyrCtor(target, {
@@ -275,12 +362,13 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
         autoplay,
         youtube: {
           ...PLYR_OPTIONS.youtube,
-          autoplay: autoplay ? 1 : 0
+          autoplay: autoplay ? 1 : 0,
+          ...(playlistId ? { listType: 'playlist', list: playlistId } : {})
         }
       })
 
       playerRef.current = player
-      loadedVideoIdRef.current = youtubeId
+      loadedVideoIdRef.current = youtubeId || null
       host.dataset.youtubeId = youtubeId
       bindPlayerEvents(player)
       return player
@@ -338,7 +426,7 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
         plyrCtorRef.current = mod.default
       }
 
-      const player = createPlayerSync(youtubeId, autoplay)
+      const player = createPlayerSync({ videoId: youtubeId }, autoplay)
       if (!player) return null
 
       await new Promise<void>((resolve) => {
@@ -382,6 +470,8 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
         return
       }
 
+      playlistAlbumRef.current = null
+
       // Troca de faixa: recria o embed no mesmo gesto (source async perde autoplay no mobile).
       if (playerRef.current && plyrCtorRef.current) {
         try {
@@ -395,7 +485,7 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
 
       // Criação síncrona — preserva gesto no iOS/Android.
       if (plyrCtorRef.current) {
-        const player = createPlayerSync(next.youtubeId, true)
+        const player = createPlayerSync({ videoId: next.youtubeId }, true)
         if (player) {
           setPlayingState(true)
           updateCoverRect()
@@ -458,9 +548,84 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
     )
   }, [clearResumeTimer, setPlayingState])
 
+  const resolveQueue = useCallback((nextAlbum: Album): PlayerQueueTrack[] => {
+    const tracks = buildQueue(nextAlbum)
+    if (tracks.length) return tracks
+
+    const url = nextAlbum.links?.youtube
+    if (extractYouTubePlaylistId(url)) {
+      return playlistQueuesRef.current.get(nextAlbum.slug) ?? []
+    }
+
+    const youtubeId = extractYouTubeId(url)
+    if (!youtubeId) return []
+    return [{ youtubeId, name: nextAlbum.title, duration: '', index: -1 }]
+  }, [])
+
+  const isTrackPlayable = useCallback(
+    (nextAlbum: Album, trackIndex: number) =>
+      resolveQueue(nextAlbum).some((track) => track.index === trackIndex),
+    [resolveQueue]
+  )
+
+  const playPlaylist = useCallback(
+    async (nextAlbum: Album, playlistId: string) => {
+      const meta = {
+        slug: nextAlbum.slug,
+        title: nextAlbum.title,
+        artist: nextAlbum.artist,
+        cover: nextAlbum.cover
+      }
+      const pending = [
+        { youtubeId: '', name: nextAlbum.title, duration: '', index: -1 }
+      ]
+      albumRef.current = meta
+      setAlbum(meta)
+      queueRef.current = pending
+      setQueue(pending)
+      currentIndexRef.current = 0
+      setCurrentIndex(0)
+      setProgress(0)
+      setRemainingSeconds(null)
+      playlistAlbumRef.current = nextAlbum
+      wantPlayingRef.current = true
+
+      try {
+        playerRef.current?.destroy()
+      } catch {
+        /* ignore */
+      }
+      playerRef.current = null
+      loadedVideoIdRef.current = null
+
+      // Com o Plyr já carregado não há await: preserva o gesto no mobile.
+      if (!plyrCtorRef.current) {
+        const mod = await import('plyr')
+        plyrCtorRef.current = mod.default
+        // Outro álbum pode ter sido aberto enquanto o Plyr carregava.
+        if (playlistAlbumRef.current !== nextAlbum) return
+      }
+
+      const player = createPlayerSync({ playlistId }, true)
+      if (!player) {
+        wantPlayingRef.current = false
+        setPlayingState(false)
+        return
+      }
+
+      setPlayingState(true)
+      updateCoverRect()
+      player.once('ready', () => {
+        if (!wantPlayingRef.current || playerRef.current !== player) return
+        void player.play()
+      })
+    },
+    [createPlayerSync, setPlayingState, updateCoverRect]
+  )
+
   const playAlbumTrack = useCallback(
     (nextAlbum: Album, trackIndex: number) => {
-      const nextQueue = buildQueue(nextAlbum)
+      const nextQueue = resolveQueue(nextAlbum)
       const queueIndex = nextQueue.findIndex(
         (track) => track.index === trackIndex
       )
@@ -499,7 +664,7 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
 
       void playQueueIndex(queueIndex)
     },
-    [playQueueIndex, toggle]
+    [playQueueIndex, resolveQueue, toggle]
   )
 
   const playAlbum = useCallback(
@@ -512,11 +677,17 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
         return
       }
 
-      const trackIndex = firstPlayableTrackIndex(nextAlbum)
-      if (trackIndex < 0) return
-      playAlbumTrack(nextAlbum, trackIndex)
+      const first = resolveQueue(nextAlbum)[0]
+      // Faixas casadas (ou vídeo único) tocam pela fila; o resto, pela playlist.
+      if (first && (first.index >= 0 || !albumPlaylistId(nextAlbum))) {
+        playAlbumTrack(nextAlbum, first.index)
+        return
+      }
+
+      const playlistId = albumPlaylistId(nextAlbum)
+      if (playlistId) void playPlaylist(nextAlbum, playlistId)
     },
-    [playAlbumTrack, toggle]
+    [playAlbumTrack, playPlaylist, resolveQueue, toggle]
   )
 
   const playNext = useCallback(() => {
@@ -651,7 +822,7 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
       isAlbumActive,
       getTrackProgress,
       getTrackRemainingLabel,
-      firstPlayableTrackIndex
+      isTrackPlayable
     }),
     [
       album,
@@ -672,7 +843,8 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
       isTrackActive,
       isAlbumActive,
       getTrackProgress,
-      getTrackRemainingLabel
+      getTrackRemainingLabel,
+      isTrackPlayable
     ]
   )
 

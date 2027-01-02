@@ -27,6 +27,7 @@ export default function ListAlbums({
                 artist={album.artist || ''}
                 slug={album.slug || ''}
                 cover={album.cover || ''}
+                cover_card={album.cover_card}
                 title={album.title || ''}
               />
             </li>

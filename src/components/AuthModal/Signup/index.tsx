@@ -7,11 +7,15 @@ import { useState } from 'react'
 import { AlertCircle } from '@styled-icons/ionicons-solid'
 import { TCreateUserParams } from '@/api/Auth/CreateUser/types'
 
+/** Mesmo mínimo exigido pela API. */
+const MIN_PASSWORD = 8
+
 type TAuthSignup = {
   reset: () => void
   onSubmit: (form: TCreateUserParams) => void
   isSubmitting: boolean
   isError: boolean
+  message?: string
   isSuccess: boolean
 }
 
@@ -20,6 +24,7 @@ export default function AuthSignup({
   onSubmit,
   isSubmitting,
   isError,
+  message,
   isSuccess
 }: TAuthSignup) {
   const { open } = useAuthUI()
@@ -34,7 +39,7 @@ export default function AuthSignup({
     form.name.trim().length > 0 &&
     form.email.trim().length > 0 &&
     form.username.trim().length > 0 &&
-    form.password.trim().length > 0
+    form.password.length >= MIN_PASSWORD
 
   return (
     <>
@@ -42,8 +47,8 @@ export default function AuthSignup({
         <S.ViewSuccess>
           <S.ViewTitle>Usuário cadastrado!</S.ViewTitle>
           <S.ViewSubtitle>
-            Faça login no botão abaixo para sugerir, favoritar e marcar álbuns
-            como ouvidos.
+            Faça login no botão abaixo para favoritar e marcar álbuns como
+            ouvidos.
           </S.ViewSubtitle>
           <ButtonFull
             onClick={() => {
@@ -102,7 +107,8 @@ export default function AuthSignup({
             required={true}
             id="password"
             type="password"
-            label="Senha"
+            label={`Senha (mínimo de ${MIN_PASSWORD} caracteres)`}
+            minLength={MIN_PASSWORD}
             onChange={(e) =>
               setForm((fields) => ({ ...fields, password: e.target.value }))
             }
@@ -116,8 +122,8 @@ export default function AuthSignup({
             <S.AuthMessage>
               <AlertCircle width={24} height={16} />
               <p>
-                Não foi possível criar a sua conta, confira seus dados e tente
-                novamente.
+                {message ||
+                  'Não foi possível criar a sua conta, confira seus dados e tente novamente.'}
               </p>
             </S.AuthMessage>
           )}

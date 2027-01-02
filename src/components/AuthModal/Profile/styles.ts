@@ -1,5 +1,6 @@
 import { Button } from '@/styles/resets'
-import styled from 'styled-components'
+import Link from 'next/link'
+import styled, { css } from 'styled-components'
 
 export const UserInfos = styled.div`
   display: flex;
@@ -14,27 +15,6 @@ export const Avatar = styled.div`
   margin: 0 auto 32px;
   overflow: hidden;
   border-radius: 50%;
-`
-
-export const AvatarEdit = styled.button`
-  position: absolute;
-  bottom: -16px;
-  left: 0;
-  right: 0;
-  margin: auto;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border: 2px solid var(--color-light);
-  background-color: var(--color-primary-500);
-  color: var(--color-light);
-
-  &:hover {
-    background-color: var(--color-primary-400);
-  }
 `
 
 export const Name = styled.p`
@@ -56,12 +36,16 @@ export const UserStats = styled.div`
   margin: 40px auto;
 `
 
-export const Stat = styled.div`
+const stat = css`
   display: flex;
   flex-direction: column;
   gap: 8px;
   text-align: center;
   width: 80px;
+`
+
+export const Stat = styled.div`
+  ${stat}
 `
 
 export const StatIcon = styled.div`
@@ -76,6 +60,16 @@ export const StatIcon = styled.div`
 
   svg {
     width: 24px;
+  }
+`
+
+export const StatLink = styled(Link)`
+  ${stat}
+  color: inherit;
+  text-decoration: none;
+
+  &:hover ${StatIcon} {
+    background-color: var(--color-primary-200);
   }
 `
 

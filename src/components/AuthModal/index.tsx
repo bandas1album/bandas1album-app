@@ -16,6 +16,7 @@ import { AuthLostPassword } from './LostPassword'
 import { TResetPasswordParams } from '@/api/Auth/ResetPassword/types'
 import { Close } from '@styled-icons/ionicons-solid'
 import Image from 'next/image'
+import Link from 'next/link'
 import { gaEvent } from '@/lib/gtag'
 import { useCallback, useEffect, useId, useLayoutEffect, useRef } from 'react'
 
@@ -42,6 +43,7 @@ export const AuthModal = () => {
     isPending: signupIsPending,
     isError: signupIsError,
     isSuccess: signupIsSuccess,
+    error: signupError,
     reset: resetSignup
   } = useCreateUser()
   const {
@@ -225,6 +227,7 @@ export const AuthModal = () => {
               reset={resetSignup}
               onSubmit={handleSignup}
               isError={signupIsError}
+              message={signupError?.message}
               isSuccess={signupIsSuccess}
               isSubmitting={signupIsPending}
             />
@@ -260,7 +263,7 @@ export const AuthModal = () => {
             <S.InlineLink type="button" onClick={() => open('signup')}>
               Crie sua conta
             </S.InlineLink>{' '}
-            para sugerir novas pérolas e{' '}
+            para guardar seus favoritos e{' '}
             <a
               href="https://nubank.com.br/pagar/4tc3b/eSpPDeBif2"
               target="_blank"
@@ -271,7 +274,10 @@ export const AuthModal = () => {
             >
               contribua
             </a>{' '}
-            para que o projeto continue existindo.
+            para que o projeto continue existindo.{' '}
+            <Link href="/sobre/privacidade" onClick={close}>
+              Privacidade
+            </Link>
           </S.AuthInfo>
         )}
 

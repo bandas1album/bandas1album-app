@@ -5,7 +5,7 @@ export const Actions = styled.aside`
   position: absolute;
   top: 80px;
   right: 16px;
-  z-index: 10;
+  z-index: 4;
   display: flex;
   align-items: flex-end;
   flex-direction: column;

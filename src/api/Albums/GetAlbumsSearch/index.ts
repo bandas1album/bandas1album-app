@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { GetAlbumsSearchResponse } from './types'
 
 import { apiBaseUrl } from '@/lib/apiBaseUrl'
@@ -20,8 +20,12 @@ const getAlbumsSearch = async (q: string) => {
 
 export const useGetAlbumsSearch = (q: string) => {
   return useQuery({
-    queryKey: ['albums-search'],
+    queryKey: ['albums-search', q],
     queryFn: () => getAlbumsSearch(q),
-    enabled: false
+    // A API ignora termos com menos de 2 letras.
+    enabled: q.length >= 2,
+    placeholderData: keepPreviousData,
+    staleTime: 5 * 60 * 1000,
+    retry: 1
   })
 }

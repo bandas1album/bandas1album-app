@@ -7,6 +7,7 @@ type TInput = {
   type: string
   required: boolean
   message?: string
+  minLength?: number
   icon?: ReactNode
   onChange: (e: ChangeEvent<HTMLInputElement>) => void
 }
@@ -17,6 +18,7 @@ export const Input = ({
   type = 'text',
   required,
   message,
+  minLength,
   icon,
   onChange
 }: TInput) => {
@@ -27,6 +29,7 @@ export const Input = ({
         <S.FormLabel htmlFor={id}>{label}</S.FormLabel>
         <S.FormInput
           required={required}
+          minLength={minLength}
           name={id}
           id={id}
           type={type}

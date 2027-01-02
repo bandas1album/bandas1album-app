@@ -1,4 +1,4 @@
-import { styled } from 'styled-components'
+import { css, styled } from 'styled-components'
 
 export const MenuNav = styled.nav`
   overflow-y: auto;
@@ -60,7 +60,7 @@ export const Submenu = styled.ul<{ $loading: boolean }>`
   }
 `
 
-export const MenuTitle = styled.summary`
+const menuPill = css`
   position: relative;
   z-index: 1;
   display: flex;
@@ -79,6 +79,27 @@ export const MenuTitle = styled.summary`
     width: 24px;
     margin-left: auto;
     transform: rotate(0deg);
+  }
+`
+
+export const MenuTitle = styled.summary`
+  ${menuPill}
+`
+
+export const MenuAction = styled.button`
+  ${menuPill}
+  flex: none;
+  border: 0;
+  font-family: inherit;
+  font-size: inherit;
+
+  &:hover {
+    background-color: var(--color-primary-400);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: progress;
   }
 `
 

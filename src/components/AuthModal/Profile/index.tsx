@@ -1,15 +1,17 @@
 import { useAuth } from '@/contexts/AuthContext'
+import { useAuthUI } from '@/contexts/AuthUIContext'
 import * as W from '../styles'
 import * as S from './styles'
-import { Exit, Headset, Pencil, Push, Star } from '@styled-icons/ionicons-solid'
+import { Exit, Headset, Push, Star } from '@styled-icons/ionicons-solid'
 import Image from 'next/image'
 import { gaEvent } from '@/lib/gtag'
 
 export default function AuthProfile() {
   const { logout, user } = useAuth()
+  const { close } = useAuthUI()
   return (
     <>
-      <W.ViewTitle>Profile</W.ViewTitle>
+      <W.ViewTitle>Perfil</W.ViewTitle>
       <S.UserInfos>
         <S.Avatar>
           <Image
@@ -19,29 +21,26 @@ export default function AuthProfile() {
             alt={user?.name || ''}
             style={{ objectFit: 'cover', borderRadius: '50%' }}
           />
-          <S.AvatarEdit>
-            <Pencil size={16} />
-          </S.AvatarEdit>
         </S.Avatar>
         <S.Name>{user?.name.split(' ')[0]}</S.Name>
         <S.Email>{user?.email}</S.Email>
       </S.UserInfos>
 
       <S.UserStats>
-        <S.Stat>
+        <S.StatLink href="/conta/ouvidos" onClick={close}>
           <S.StatIcon>
             <Headset />
           </S.StatIcon>
           <S.StatValue>{user?.stats.listened}</S.StatValue>
           <S.StatTitle>Álbuns ouvidos</S.StatTitle>
-        </S.Stat>
-        <S.Stat>
+        </S.StatLink>
+        <S.StatLink href="/conta/favoritos" onClick={close}>
           <S.StatIcon>
             <Star />
           </S.StatIcon>
           <S.StatValue>{user?.stats.favorited}</S.StatValue>
           <S.StatTitle>Álbuns favoritados</S.StatTitle>
-        </S.Stat>
+        </S.StatLink>
         <S.Stat>
           <S.StatIcon>
             <Push />

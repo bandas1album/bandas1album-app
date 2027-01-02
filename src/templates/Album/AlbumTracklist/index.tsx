@@ -4,7 +4,6 @@ import type { Album, AlbumTrack } from '@/api/types/Album'
 import { Pause, Play } from '@styled-icons/ionicons-solid'
 import { usePlayer } from '@/contexts/PlayerContext'
 import type { CSSProperties } from 'react'
-import { resolveTrackYouTubeId } from '@/utils/youtube'
 
 type AlbumTrackListProps = {
   album: Album
@@ -16,6 +15,7 @@ export default function AlbumTracklist({ album, list }: AlbumTrackListProps) {
     playAlbumTrack,
     isPlaying,
     isTrackActive,
+    isTrackPlayable,
     getTrackProgress,
     getTrackRemainingLabel
   } = usePlayer()
@@ -25,7 +25,7 @@ export default function AlbumTracklist({ album, list }: AlbumTrackListProps) {
       <ListTitle>Lista de faixas</ListTitle>
       <List>
         {list?.map((track, index) => {
-          const youtubeId = resolveTrackYouTubeId(track)
+          const playable = isTrackPlayable(album, index)
           const active = isTrackActive(album.slug, index)
           const progress = getTrackProgress(album.slug, index)
           const remainingLabel = getTrackRemainingLabel(album.slug, index)
@@ -42,7 +42,7 @@ export default function AlbumTracklist({ album, list }: AlbumTrackListProps) {
                 } as CSSProperties
               }
             >
-              {youtubeId ? (
+              {playable ? (
                 <TrackPlay
                   type="button"
                   aria-label={

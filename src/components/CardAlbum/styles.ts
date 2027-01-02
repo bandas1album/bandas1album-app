@@ -40,6 +40,14 @@ export const CardImage = styled.figure`
   aspect-ratio: 1/1;
   margin: 0;
   overflow: hidden;
+
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
 `
 
 export const CardTitle = styled.figcaption`

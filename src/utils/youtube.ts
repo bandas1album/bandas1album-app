@@ -33,3 +33,11 @@ export function resolveTrackYouTubeId(track: {
     ''
   )
 }
+
+/** ID da playlist em uma URL do YouTube. Ignora mixes e listas pessoais. */
+export function extractYouTubePlaylistId(
+  input: string | undefined | null
+): string {
+  const id = (input ?? '').match(/[?&]list=([a-zA-Z0-9_-]{12,})/)?.[1] ?? ''
+  return /^RD/.test(id) ? '' : id
+}
