@@ -149,6 +149,7 @@ export const pt = {
     next: 'Próxima faixa',
     play: 'Tocar',
     pause: 'Pausar',
+    continueOn: (app: string) => `Continuar no ${app}`,
     nowPlaying: 'Tocando'
   },
   tabs: {

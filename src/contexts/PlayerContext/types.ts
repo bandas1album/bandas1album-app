@@ -1,4 +1,5 @@
 import type { Album, AlbumTrack } from '@/api/types/Album'
+import type { MusicApp } from '@/utils/musicApp'
 
 export type PlayerQueueTrack = {
   youtubeId: string
@@ -13,6 +14,8 @@ export type PlayerAlbumMeta = {
   title: string
   artist?: string
   cover: string
+  /** Onde o álbum continua com a tela bloqueada. */
+  app: MusicApp | null
 }
 
 export type PlayerState = {

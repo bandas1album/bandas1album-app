@@ -14,6 +14,7 @@ import {
   PlaySkipBack,
   PlaySkipForward
 } from '@styled-icons/ionicons-solid'
+import { Deezer, Spotify } from '@styled-icons/fa-brands'
 import { useMessages } from '@/i18n'
 import type { Album } from '@/api/types/Album'
 import type {
@@ -36,6 +37,7 @@ import {
 import { decodeBrokenUnicode } from '@/utils/decodeUnicode'
 import type Plyr from 'plyr'
 import 'plyr/dist/plyr.css'
+import { getMusicApp } from '@/utils/musicApp'
 import { useSwipe } from './useSwipe'
 import * as S from './styles'
 
@@ -125,6 +127,14 @@ function isValidYouTubeId(id: string): boolean {
 
 const albumPlaylistId = (album: Album) =>
   extractYouTubePlaylistId(album.links?.youtube)
+
+const albumMeta = (album: Album): PlayerAlbumMeta => ({
+  slug: album.slug,
+  title: album.title,
+  artist: album.artist,
+  cover: album.cover,
+  app: getMusicApp(album.links)
+})
 
 type PlayerSource = { videoId: string } | { playlistId: string }
 
@@ -559,12 +569,7 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
   const playPlaylist = useCallback(
     (nextAlbum: Album, playlistId: string) => {
       trackSingleVideo(null)
-      const meta = {
-        slug: nextAlbum.slug,
-        title: nextAlbum.title,
-        artist: nextAlbum.artist,
-        cover: nextAlbum.cover
-      }
+      const meta = albumMeta(nextAlbum)
       const pending = [
         { youtubeId: '', name: nextAlbum.title, duration: '', index: -1 }
       ]
@@ -612,12 +617,7 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
 
       const sameAlbum = albumRef.current?.slug === nextAlbum.slug
       if (!sameAlbum) {
-        const meta = {
-          slug: nextAlbum.slug,
-          title: nextAlbum.title,
-          artist: nextAlbum.artist,
-          cover: nextAlbum.cover
-        }
+        const meta = albumMeta(nextAlbum)
         albumRef.current = meta
         setAlbum(meta)
         queueRef.current = nextQueue
@@ -932,6 +932,23 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
               </span>
             </S.MiniText>
             <S.MiniControls>
+              {album?.app ? (
+                <S.MiniAppLink
+                  href={album.app.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={t.player.continueOn(album.app.name)}
+                  aria-label={t.player.continueOn(album.app.name)}
+                  // Os dois não tocam juntos.
+                  onClick={pause}
+                >
+                  {album.app.name === 'Spotify' ? (
+                    <Spotify size={20} />
+                  ) : (
+                    <Deezer size={20} />
+                  )}
+                </S.MiniAppLink>
+              ) : null}
               <S.MiniButton
                 type="button"
                 aria-label={t.player.previous}

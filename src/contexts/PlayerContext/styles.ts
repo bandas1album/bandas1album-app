@@ -190,6 +190,25 @@ export const MiniButton = styled(Button)<{
   }
 `
 
+/** Só na versão do celular: no computador a música já segue em segundo plano. */
+export const MiniAppLink = styled.a`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--color-light);
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+
+  @media (min-width: 720px) {
+    display: none;
+  }
+`
+
 export const MiniProgress = styled.div`
   position: absolute;
   top: 0;

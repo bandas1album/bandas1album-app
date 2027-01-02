@@ -128,6 +128,7 @@ export const es: Messages = {
     next: 'Canción siguiente',
     play: 'Reproducir',
     pause: 'Pausar',
+    continueOn: (app) => `Continuar en ${app}`,
     nowPlaying: 'Reproduciendo'
   },
   tabs: {

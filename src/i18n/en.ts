@@ -139,6 +139,7 @@ export const en: Messages = {
     next: 'Next track',
     play: 'Play',
     pause: 'Pause',
+    continueOn: (app) => `Continue on ${app}`,
     nowPlaying: 'Now playing'
   },
   tabs: {
