@@ -1,3 +1,4 @@
+import { useMessages } from '@/i18n'
 import React from 'react'
 import CardAlbum from '../CardAlbum'
 import { List, LoadMore, LoadMoreButton } from './styles'
@@ -17,6 +18,7 @@ export default function ListAlbums({
   isFetchingNextPage = false,
   onLoadMore
 }: ListAlbumsProps) {
+  const t = useMessages()
   return (
     <div aria-busy={isFetchingNextPage || undefined}>
       <List>
@@ -42,7 +44,7 @@ export default function ListAlbums({
             disabled={isFetchingNextPage}
             aria-busy={isFetchingNextPage || undefined}
           >
-            {isFetchingNextPage ? 'Carregando…' : 'Carregar mais'}
+            {isFetchingNextPage ? t.common.loading : t.common.loadMore}
           </LoadMoreButton>
         </LoadMore>
       )}

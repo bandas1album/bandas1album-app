@@ -1,3 +1,4 @@
+import { useMessages } from '@/i18n'
 import { useAuth } from '@/contexts/AuthContext'
 import { useAuthUI } from '@/contexts/AuthUIContext'
 import * as W from '../styles'
@@ -7,11 +8,12 @@ import Image from 'next/image'
 import { gaEvent } from '@/lib/gtag'
 
 export default function AuthProfile() {
+  const t = useMessages()
   const { logout, user } = useAuth()
   const { close } = useAuthUI()
   return (
     <>
-      <W.ViewTitle>Perfil</W.ViewTitle>
+      <W.ViewTitle>{t.auth.profile.title}</W.ViewTitle>
       <S.UserInfos>
         <S.Avatar>
           <Image
@@ -27,26 +29,26 @@ export default function AuthProfile() {
       </S.UserInfos>
 
       <S.UserStats>
-        <S.StatLink href="/conta/ouvidos" onClick={close}>
+        <S.StatLink href="/account/listened" onClick={close}>
           <S.StatIcon>
             <Headset />
           </S.StatIcon>
           <S.StatValue>{user?.stats.listened}</S.StatValue>
-          <S.StatTitle>Álbuns ouvidos</S.StatTitle>
+          <S.StatTitle>{t.auth.profile.listened}</S.StatTitle>
         </S.StatLink>
-        <S.StatLink href="/conta/favoritos" onClick={close}>
+        <S.StatLink href="/account/favorites" onClick={close}>
           <S.StatIcon>
             <Star />
           </S.StatIcon>
           <S.StatValue>{user?.stats.favorited}</S.StatValue>
-          <S.StatTitle>Álbuns favoritados</S.StatTitle>
+          <S.StatTitle>{t.auth.profile.favorited}</S.StatTitle>
         </S.StatLink>
         <S.Stat>
           <S.StatIcon>
             <Push />
           </S.StatIcon>
           <S.StatValue>{user?.stats.published}</S.StatValue>
-          <S.StatTitle>Álbuns publicados</S.StatTitle>
+          <S.StatTitle>{t.auth.profile.published}</S.StatTitle>
         </S.Stat>
       </S.UserStats>
 
@@ -58,7 +60,7 @@ export default function AuthProfile() {
           }}
         >
           <Exit />
-          <span>Sair</span>
+          <span>{t.auth.profile.signOut}</span>
         </S.UserMenuItem>
       </S.UserMenu>
     </>

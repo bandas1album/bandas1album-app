@@ -7,6 +7,7 @@ import Document, {
 } from 'next/document'
 import React from 'react'
 import { ServerStyleSheet } from 'styled-components'
+import { getMessages, toLocale } from '@/i18n'
 
 export default class MyDocument extends Document {
   static async getInitialProps(ctx: DocumentContext) {
@@ -37,7 +38,7 @@ export default class MyDocument extends Document {
 
   render() {
     return (
-      <Html lang="pt-BR">
+      <Html lang={getMessages(toLocale(this.props.locale)).lang}>
         <Head />
         <body data-theme="dark">
           <Main />

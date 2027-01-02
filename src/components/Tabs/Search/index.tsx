@@ -1,3 +1,4 @@
+import { useMessages } from '@/i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import debounce from 'lodash/debounce'
 import { HelpCircle } from '@styled-icons/ionicons-outline'
@@ -40,6 +41,7 @@ function highlightMatch(text: string, term: string) {
 }
 
 export default function TabsSearch({ focus }: { focus: boolean }) {
+  const t = useMessages()
   const inputRef = useRef<HTMLInputElement>(null)
   const [search, setSearch] = useState('')
   const applySearch = useMemo(
@@ -92,29 +94,24 @@ export default function TabsSearch({ focus }: { focus: boolean }) {
         <SearchInput
           ref={inputRef}
           onChange={(e) => applySearch(e.target.value)}
-          aria-label="Buscar por álbum, banda, gênero ou país"
+          aria-label={t.search.label}
           type="text"
-          placeholder="Faça sua busca"
+          placeholder={t.search.placeholder}
         />
 
         <SearchHelp
           type="button"
           className="m-tabs-search__help"
-          title="Você pode pesquisar por álbum, banda/artista, gênero ou país."
+          title={t.search.help}
         >
           <HelpCircle aria-hidden="true" />
         </SearchHelp>
       </SearchControl>
 
       {hasTerm && isError ? (
-        <SearchError role="alert">
-          A busca não respondeu. Tente de novo em instantes.
-        </SearchError>
+        <SearchError role="alert">{t.search.failed}</SearchError>
       ) : notFound ? (
-        <SearchError role="status">
-          Não foi possível encontrar o álbum, banda/artista, gênero ou país
-          buscado.
-        </SearchError>
+        <SearchError role="status">{t.search.empty}</SearchError>
       ) : null}
 
       <SearchAutocomplete className="m-tabs-search__autocomplete">
@@ -122,7 +119,7 @@ export default function TabsSearch({ focus }: { focus: boolean }) {
           autocomplete.data.albums?.map((album: SearchAlbum) => (
             <li key={album.slug}>
               <Link href={`/album/${album.slug}`}>
-                Álbuns /{' '}
+                {t.search.albums} /{' '}
                 <strong>
                   {highlightMatch(
                     album.title === album.artist
@@ -139,7 +136,7 @@ export default function TabsSearch({ focus }: { focus: boolean }) {
           autocomplete.data.genres?.map((genre: SearchGenre) => (
             <li key={genre.slug}>
               <Link href={`/genre/${genre.slug}`}>
-                Gêneros /{' '}
+                {t.search.genres} /{' '}
                 <strong>{highlightMatch(genre.title || '', search)}</strong>
               </Link>
             </li>
@@ -149,7 +146,7 @@ export default function TabsSearch({ focus }: { focus: boolean }) {
           autocomplete.data.countries?.map((country: SearchCountry) => (
             <li key={country.slug}>
               <Link href={`/country/${country.slug}`}>
-                País /{' '}
+                {t.search.country} /{' '}
                 <strong>{highlightMatch(country.title || '', search)}</strong>
               </Link>
             </li>

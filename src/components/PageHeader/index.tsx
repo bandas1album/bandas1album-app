@@ -1,3 +1,4 @@
+import { useMessages } from '@/i18n'
 import React, { useId, useState } from 'react'
 import { ChevronDown } from '@styled-icons/ionicons-solid'
 import ButtonBack from '../Buttons/ButtonBack'
@@ -34,6 +35,7 @@ export default function PageHeader({
   /** Página com números do acervo: o título abre um painel com eles. */
   insights?: InsightsScope
 }) {
+  const t = useMessages()
   const panelId = useId()
   const [opened, setOpened] = useState(false)
   const spotify = safeExternalUrl(playlists?.spotify)
@@ -57,7 +59,7 @@ export default function PageHeader({
         {insights ? (
           <HeaderToggle
             type="button"
-            title={opened ? 'Fechar números' : 'Ver números'}
+            title={opened ? t.header.closeNumbers : t.header.openNumbers}
             aria-expanded={opened}
             aria-controls={panelId}
             onClick={() => {
@@ -80,7 +82,7 @@ export default function PageHeader({
           }
           target="_blank"
           rel="noopener noreferrer"
-          title="Playlist no Spotify"
+          title={t.header.spotifyPlaylist}
         >
           <Spotify />
         </PlaylistLink>
@@ -89,7 +91,7 @@ export default function PageHeader({
             href={youtube}
             target="_blank"
             rel="noopener noreferrer"
-            title="Playlist no YouTube"
+            title={t.header.youtubePlaylist}
           >
             <Youtube />
           </PlaylistLink>

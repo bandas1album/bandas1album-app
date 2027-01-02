@@ -10,6 +10,8 @@ import type { GetAlbumsResponse } from '@/api/Albums/GetAlbums/types'
 import { useRef } from 'react'
 import PageHeader from '@/components/PageHeader'
 import { useInfiniteScrollLoadMore } from '@/hooks/useInfiniteScrollLoadMore'
+import { getMessages, useLocale, type Locale } from '@/i18n'
+import { languageAlternates, pageUrl } from '@/lib/seo/alternates'
 import { SITE_URL, absoluteUrl } from '@/lib/seo/site'
 import { getHomeSeoDescription } from '@/lib/seo/listingMeta'
 import {
@@ -22,26 +24,32 @@ export type HomeTemplateProps = {
   initialPage: GetAlbumsResponse
 }
 
-const SITE_STRUCTURED_DATA = {
-  '@context': 'https://schema.org',
-  '@type': 'WebSite',
-  name: 'Bandas 1 Álbum',
-  url: SITE_URL,
-  description:
-    'Descubra e conheça mais sobre bandas e artistas que lançaram apenas um álbum na carreira. Descubra discos, histórias, gêneros e raridades no Bandas 1 Álbum.',
-  inLanguage: 'pt-BR',
-  publisher: {
-    '@type': 'Organization',
-    name: 'Bandas 1 Álbum',
-    url: SITE_URL,
-    logo: {
-      '@type': 'ImageObject',
-      url: `${SITE_URL}/logo.png`
+const buildSiteJsonLd = (locale: Locale) => {
+  const t = getMessages(locale)
+  const url = pageUrl('/', locale)
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: t.siteName,
+    url,
+    description: t.seo.siteDescription,
+    inLanguage: t.lang,
+    publisher: {
+      '@type': 'Organization',
+      name: t.siteName,
+      url: SITE_URL,
+      logo: {
+        '@type': 'ImageObject',
+        url: `${SITE_URL}/logo.png`
+      }
     }
   }
 }
 
 export default function HomeTemplate({ initialPage }: HomeTemplateProps) {
+  const locale = useLocale()
+  const t = getMessages(locale)
+  const url = pageUrl('/', locale)
   const loadMoreRef = useRef<HTMLDivElement | null>(null)
   const {
     data: albums,
@@ -59,19 +67,15 @@ export default function HomeTemplate({ initialPage }: HomeTemplateProps) {
   })
 
   const pageMeta = albums?.pages[0]?.meta ?? initialPage.meta
-  const seoDescription = getHomeSeoDescription(pageMeta)
+  const seoDescription = getHomeSeoDescription(pageMeta, locale)
 
   return (
     <>
       <Head>
-        <title>
-          Bandas e Artistas que lançaram apenas um álbum na carreira | Bandas 1
-          Álbum
-        </title>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: safeJsonLdStringify(SITE_STRUCTURED_DATA)
+            __html: safeJsonLdStringify(buildSiteJsonLd(locale))
           }}
         />
         <script
@@ -80,34 +84,36 @@ export default function HomeTemplate({ initialPage }: HomeTemplateProps) {
             __html: safeJsonLdStringify(
               buildAlbumItemListJsonLd(
                 flattenAlbumPages(initialPage),
-                'Bandas 1 Álbum'
+                locale,
+                t.siteName
               )
             )
           }}
         />
       </Head>
       <NextSeo
-        title="Bandas 1 Álbum"
+        title={t.seo.homeTitle}
         description={seoDescription}
-        canonical={`${SITE_URL}/`}
+        canonical={url}
+        languageAlternates={languageAlternates('/')}
         openGraph={{
           type: 'website',
-          locale: 'pt_BR',
-          url: `${SITE_URL}/`,
-          siteName: 'Bandas 1 Álbum',
+          locale: t.ogLocale,
+          url,
+          siteName: t.siteName,
           images: [
             {
               url: absoluteUrl('/cover.png'),
               width: 1280,
               height: 720,
-              alt: 'Bandas 1 Álbum'
+              alt: t.siteName
             }
           ]
         }}
       />
       <>
         <PageHeader hideBack={true} insights={{}}>
-          Bandas 1 Álbum
+          {t.siteName}
         </PageHeader>
         <ListAlbums
           albums={albums}

@@ -1,10 +1,11 @@
 import { Album } from '@/api/types/Album'
 import { useQuery } from '@tanstack/react-query'
 
+import { useLocale, type Locale } from '@/i18n'
 import { apiBaseUrl } from '@/lib/apiBaseUrl'
 
-export const getAlbumBySlug = async (slug: string) => {
-  const res = await fetch(`${apiBaseUrl}/api/album/${slug}`)
+export const getAlbumBySlug = async (slug: string, locale: Locale) => {
+  const res = await fetch(`${apiBaseUrl}/api/album/${slug}?lang=${locale}`)
 
   if (res.status === 404) {
     const err = new Error('Album not found') as Error & { status: number }
@@ -24,12 +25,13 @@ export const useGetAlbumBySlug = (
   slug: string,
   initialFromServer?: Album | null
 ) => {
+  const locale = useLocale()
   const initialMatches =
     initialFromServer != null && initialFromServer.slug === slug
 
   return useQuery({
-    queryKey: ['album-by-slug', slug],
-    queryFn: () => getAlbumBySlug(slug),
+    queryKey: ['album-by-slug', locale, slug],
+    queryFn: () => getAlbumBySlug(slug, locale),
     enabled: Boolean(slug),
     initialData: initialMatches ? initialFromServer : undefined,
     initialDataUpdatedAt: initialMatches ? Date.now() : undefined,

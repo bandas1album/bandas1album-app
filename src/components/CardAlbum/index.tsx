@@ -1,7 +1,9 @@
+import { useMessages } from '@/i18n'
 import { Album } from '@/api/types/Album'
 import { Card, CardImage, CardLink, CardTitle } from './styles'
 
 const CardAlbum = ({ artist, cover, cover_card, slug, title }: Album) => {
+  const t = useMessages()
   if (!slug) return null
 
   return (
@@ -17,7 +19,7 @@ const CardAlbum = ({ artist, cover, cover_card, slug, title }: Album) => {
                 cover_card ? `${cover} 176w, ${cover_card} 400w` : undefined
               }
               sizes="(max-width: 520px) 50vw, 190px"
-              alt={`Álbum ${title} de ${artist}`}
+              alt={t.album.cardAlt(title ?? '', artist ?? '')}
               loading="lazy"
               decoding="async"
             />

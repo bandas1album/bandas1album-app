@@ -2,84 +2,63 @@ import { NextSeo } from 'next-seo'
 import PageHeader from '@/components/PageHeader'
 import { ButtonFull } from '@/components/Buttons/ButtonFull'
 import { setConsent, useConsent } from '@/lib/consent'
-import { SITE_URL } from '@/lib/seo/site'
+import { getMessages, useLocale } from '@/i18n'
+import { languageAlternates, pageUrl } from '@/lib/seo/alternates'
 import * as S from './styles'
 
 export default function PrivacyTemplate() {
+  const locale = useLocale()
+  const t = getMessages(locale)
+  const p = t.privacy
   const consent = useConsent()
 
   return (
     <>
       <NextSeo
-        title="Privacidade | Bandas 1 Álbum"
-        description="Quais dados o Bandas 1 Álbum usa, para quê, e como mudar sua escolha de cookies."
-        canonical={`${SITE_URL}/sobre/privacidade`}
+        title={`${t.common.privacy} | ${t.siteName}`}
+        description={p.description}
+        canonical={pageUrl('/about/privacy', locale)}
+        languageAlternates={languageAlternates('/about/privacy')}
       />
-      <PageHeader>Privacidade</PageHeader>
+      <PageHeader>{t.common.privacy}</PageHeader>
       <S.Content>
-        <p>
-          Esta página explica quais dados o Bandas 1 Álbum usa e como você pode
-          controlá-los.
-        </p>
+        <p>{p.intro}</p>
 
-        <h2>Se você só navega</h2>
-        <p>
-          Com o seu aceite, usamos o Google Analytics para saber quais páginas
-          são visitadas e o que é buscado no site. Sem o aceite, ele não é
-          carregado.
-        </p>
+        <h2>{p.browsingTitle}</h2>
+        <p>{p.browsing}</p>
 
-        <h2>Se você cria uma conta</h2>
-        <p>
-          Guardamos nome, usuário, e-mail, senha (de forma cifrada) e os álbuns
-          que você marca como favoritos ou ouvidos. Usamos esses dados para
-          manter a sua conta e recuperar a sua senha. Seu acesso fica salvo no
-          navegador até você sair. A foto do perfil vem do Gravatar, a partir do
-          seu e-mail.
-        </p>
+        <h2>{p.accountTitle}</h2>
+        <p>{p.account}</p>
 
-        <h2>Serviços de terceiros</h2>
-        <p>
-          Estes serviços podem usar cookies próprios e seguem suas próprias
-          políticas:
-        </p>
+        <h2>{p.thirdPartyTitle}</h2>
+        <p>{p.thirdParty}</p>
         <ul>
-          <li>
-            Disqus, nos comentários: com o aceite, carrega quando você chega a
-            eles; sem o aceite, só se você tocar em “Ver comentários”.
-          </li>
-          <li>YouTube, quando você toca uma música.</li>
-          <li>Spotify, nas páginas que têm review em podcast.</li>
+          {p.thirdPartyList.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
         </ul>
-        <p>
-          Os links de compra levam a lojas externas e alguns são de afiliado: o
-          projeto pode receber uma comissão, sem custo extra para você.
-        </p>
+        <p>{p.affiliate}</p>
 
-        <h2>Seus direitos</h2>
+        <h2>{p.rightsTitle}</h2>
         <p>
-          Você pode pedir acesso, correção ou exclusão dos seus dados pelo{' '}
+          {p.rights}{' '}
           <a
             href="https://instagram.com/bandas1album"
             target="_blank"
             rel="noopener noreferrer"
           >
-            Instagram do projeto
+            {p.instagram}
           </a>
           .
         </p>
 
         {consent ? (
           <>
-            <h2>Sua escolha de cookies</h2>
-            <p>
-              {consent === 'accepted'
-                ? 'Você aceitou os cookies.'
-                : 'Você recusou os cookies.'}
-            </p>
+            <h2>{p.choiceTitle}</h2>
+            <p>{consent === 'accepted' ? p.accepted : p.rejected}</p>
             <ButtonFull
               type="button"
-              label="Mudar minha escolha"
+              label={p.change}
               onClick={() => setConsent(null)}
             />
           </>

@@ -1,3 +1,4 @@
+import { useMessages } from '@/i18n'
 import { useAuthUI } from '@/contexts/AuthUIContext'
 import * as S from './styles'
 import AuthLogin from './Login'
@@ -27,6 +28,7 @@ const FOCUSABLE =
   'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
 
 export const AuthModal = () => {
+  const t = useMessages()
   const { login } = useAuth()
   const { isOpen, open, view, close } = useAuthUI()
   const titleId = useId()
@@ -173,7 +175,7 @@ export const AuthModal = () => {
     <S.AuthOverlay>
       <S.OpenButton
         ref={openButtonRef}
-        aria-label="Abrir modal de login"
+        aria-label={t.auth.openModal}
         aria-expanded={isOpen}
         aria-controls="auth-drawer"
         onClick={() => {
@@ -192,24 +194,18 @@ export const AuthModal = () => {
         aria-hidden={!isOpen}
         inert={!isOpen}
       >
-        <S.CloseModal type="button" aria-label="Fechar" onClick={handleClose}>
+        <S.CloseModal
+          type="button"
+          aria-label={t.auth.close}
+          onClick={handleClose}
+        >
           <Close />
         </S.CloseModal>
 
-        <S.DialogTitle id={titleId}>
-          {view === 'profile'
-            ? 'Sua conta'
-            : view === 'signup'
-            ? 'Criar conta'
-            : view === 'lost'
-            ? 'Recuperar senha'
-            : view === 'reset'
-            ? 'Nova senha'
-            : 'Entrar'}
-        </S.DialogTitle>
+        <S.DialogTitle id={titleId}>{t.auth.titles[view]}</S.DialogTitle>
 
         {['login', 'signup', 'lost', 'reset'].includes(view) && (
-          <Image src="/logo.svg" width={80} height={80} alt="Bandas 1 Álbum" />
+          <Image src="/logo.svg" width={80} height={80} alt={t.siteName} />
         )}
 
         <S.AuthContainer>
@@ -236,7 +232,10 @@ export const AuthModal = () => {
               isError={lostIsError}
               isSubmitting={lostIsPending}
               isSuccess={lostIsSuccess}
-              message={dataLost?.message || errorLost?.message || ''}
+              message={
+                (lostIsSuccess ? dataLost?.message : errorLost?.message) ||
+                t.auth.lost.failed
+              }
               reset={resetLost}
             />
           )}
@@ -246,7 +245,10 @@ export const AuthModal = () => {
               isError={resetIsError}
               isSubmitting={resetIsPending}
               isSuccess={resetIsSuccess}
-              message={dataReset?.message || errorReset?.message || ''}
+              message={
+                (resetIsSuccess ? dataReset?.message : errorReset?.message) ||
+                t.auth.reset.failed
+              }
               reset={resetReset}
             />
           )}
@@ -255,13 +257,11 @@ export const AuthModal = () => {
 
         {['login', 'signup'].includes(view) && (
           <S.AuthInfo>
-            Bandas 1 Álbum é um projeto sem fins lucrativos dedicado a preservar
-            e dar visibilidade a bandas e artistas que lançaram apenas um álbum,
-            mantendo essas obras acessíveis para quem ama música.{' '}
+            {t.auth.about}{' '}
             <S.InlineLink type="button" onClick={() => open('signup')}>
-              Crie sua conta
+              {t.auth.createAccount}
             </S.InlineLink>{' '}
-            para guardar seus favoritos e{' '}
+            {t.auth.aboutFavorites}{' '}
             <a
               href="https://nubank.com.br/pagar/4tc3b/eSpPDeBif2"
               target="_blank"
@@ -270,17 +270,17 @@ export const AuthModal = () => {
                 gaEvent('click_contribute', { destination: 'nubank_pix' })
               }
             >
-              contribua
+              {t.auth.contribute}
             </a>{' '}
-            para que o projeto continue existindo.{' '}
-            <Link href="/sobre/privacidade" onClick={close}>
-              Privacidade
+            {t.auth.aboutContribute}{' '}
+            <Link href="/about/privacy" onClick={close}>
+              {t.common.privacy}
             </Link>
           </S.AuthInfo>
         )}
 
         <S.CloseButton
-          aria-label="Fechar modal de login"
+          aria-label={t.auth.closeModal}
           onClick={handleClose}
         ></S.CloseButton>
       </S.AuthDrawer>

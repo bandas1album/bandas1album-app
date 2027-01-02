@@ -3,7 +3,8 @@ import Head from 'next/head'
 import GlobalStyles from '@/styles/global'
 import NextNProgress from 'nextjs-progressbar'
 
-import SEO from '../../next-seo.config'
+import { LocaleProvider, toLocale } from '@/i18n'
+import { buildDefaultSeo } from '@/lib/seo/defaultSeo'
 import { DefaultSeo } from 'next-seo'
 import Tabs from '@/components/Tabs'
 import { useRef, useState } from 'react'
@@ -16,7 +17,8 @@ import { AuthProvider } from '@/contexts/AuthContext'
 import { PlayerProvider } from '@/contexts/PlayerContext'
 import { montserrat } from '@/lib/fonts'
 
-export default function App({ Component, pageProps }: AppProps) {
+export default function App({ Component, pageProps, router }: AppProps) {
+  const locale = toLocale(router.locale)
   const [queryClient] = useState(() => new QueryClient())
 
   const mainRef = useRef<HTMLElement>(null)
@@ -33,31 +35,33 @@ export default function App({ Component, pageProps }: AppProps) {
         <meta name="theme-color" content="#292556" />
       </Head>
       <Analytics />
-      <DefaultSeo {...SEO} />
+      <DefaultSeo {...buildDefaultSeo(locale)} />
       <GlobalStyles />
-      <QueryClientProvider client={queryClient}>
-        <AuthProvider>
-          <AuthUIProvider>
-            <PlayerProvider>
-              <main role="main" ref={mainRef}>
-                <NextNProgress
-                  color="#a58a67"
-                  startPosition={0.3}
-                  stopDelayMs={200}
-                  height={3}
-                  showOnShallow={true}
-                />
+      <LocaleProvider value={locale}>
+        <QueryClientProvider client={queryClient}>
+          <AuthProvider>
+            <AuthUIProvider>
+              <PlayerProvider>
+                <main role="main" ref={mainRef}>
+                  <NextNProgress
+                    color="#a58a67"
+                    startPosition={0.3}
+                    stopDelayMs={200}
+                    height={3}
+                    showOnShallow={true}
+                  />
 
-                <Component {...pageProps} />
+                  <Component {...pageProps} />
 
-                <ConsentBanner />
+                  <ConsentBanner />
 
-                <Tabs />
-              </main>
-            </PlayerProvider>
-          </AuthUIProvider>
-        </AuthProvider>
-      </QueryClientProvider>
+                  <Tabs />
+                </main>
+              </PlayerProvider>
+            </AuthUIProvider>
+          </AuthProvider>
+        </QueryClientProvider>
+      </LocaleProvider>
     </div>
   )
 }

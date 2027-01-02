@@ -1,0 +1,252 @@
+const roles: Record<string, string> = {
+  musician: 'Músico',
+  producer: 'Produtor',
+  engineer: 'Engenheiro',
+  mixer: 'Mixagem',
+  mastering: 'Masterização',
+  composer: 'Compositor',
+  other: 'Outro'
+}
+
+export const pt = {
+  lang: 'pt-BR',
+  languageName: 'Português',
+  ogLocale: 'pt_BR',
+  siteName: 'Bandas 1 Álbum',
+  roles,
+  seo: {
+    siteDescription:
+      'Descubra e conheça mais sobre bandas e artistas que lançaram apenas um álbum na carreira. Descubra discos, histórias, gêneros e raridades no Bandas 1 Álbum.',
+    homeTitle:
+      'Bandas e artistas que lançaram apenas um álbum | Bandas 1 Álbum',
+    homeDescription:
+      'O projeto Bandas 1 Álbum eterniza bandas e artistas que lançaram apenas um álbum na carreira.',
+    categoryTitle: (_type: string, title: string, page: string) =>
+      `${title} ‹ ${page} | Bandas 1 Álbum`,
+    coverAlt: (title: string, artist: string) =>
+      `Capa do álbum ${title} de ${artist}`,
+    personAlt: 'Pessoa'
+  },
+  common: {
+    decade: (start: number) =>
+      `Anos ${start < 2000 ? String(start).slice(2) : start}`,
+    loading: 'Carregando…',
+    retry: 'Tentar de novo',
+    signIn: 'Entrar',
+    privacy: 'Privacidade',
+    back: 'Voltar página',
+    noAlbums: 'Nenhum álbum foi encontrado.',
+    loadMore: 'Carregar mais',
+    introText: 'Texto introdutório'
+  },
+  album: {
+    album: 'Álbum',
+    invalid: 'Álbum inválido.',
+    error: 'Erro',
+    notFound: 'Álbum não encontrado.',
+    loadFailed: 'Não foi possível carregar o álbum.',
+    cardAlt: (title: string, artist: string) => `Álbum ${title} de ${artist}`,
+    description: (title: string) => `Descrição do álbum “${title}”`,
+    credits: 'Créditos',
+    tracklist: 'Lista de faixas',
+    play: (title: string) => `Tocar ${title}`,
+    pause: (title: string) => `Pausar ${title}`,
+    fallbackName: 'álbum',
+    spotifyReview: 'Review no Spotify',
+    spotifyFrame: (title?: string) =>
+      title
+        ? `Podcast de review do álbum ${title}`
+        : 'Podcast de review do álbum',
+    favorite: 'Marcar como favorito',
+    unfavorite: 'Desmarcar como favorito',
+    listened: 'Marcar como ouvido',
+    unlistened: 'Desmarcar como ouvido',
+    showComments: 'Ver comentários'
+  },
+  header: {
+    openNumbers: 'Ver números',
+    closeNumbers: 'Fechar números',
+    spotifyPlaylist: 'Playlist no Spotify',
+    youtubePlaylist: 'Playlist no YouTube'
+  },
+  insights: {
+    error: 'Não deu para carregar agora.',
+    albums: (n: number): string => (n === 1 ? 'álbum' : 'álbuns'),
+    tracks: (n: number): string => (n === 1 ? 'faixa' : 'faixas'),
+    countries: (n: number): string => (n === 1 ? 'país' : 'países'),
+    genres: (n: number): string => (n === 1 ? 'gênero' : 'gêneros'),
+    peakYear: 'ano com mais álbuns',
+    byDecade: 'Álbuns por década',
+    byYear: 'Álbuns por ano',
+    pearl: 'Pérola do dia',
+    relatedGenres: 'Aparece junto com',
+    topGenres: 'Gêneros mais comuns',
+    origins: 'De onde vem',
+    labels: 'Gravadoras',
+    nearbyYears: 'Anos vizinhos'
+  },
+  player: {
+    backToAlbum: 'Voltar ao álbum',
+    previous: 'Faixa anterior',
+    next: 'Próxima faixa',
+    play: 'Tocar',
+    pause: 'Pausar',
+    close: 'Fechar player',
+    nowPlaying: 'Tocando'
+  },
+  tabs: {
+    search: 'Aba de busca',
+    menu: 'Aba de menu',
+    openSearch: 'Abrir aba de busca',
+    closeSearch: 'Fechar aba de busca',
+    openMenu: 'Abrir aba de menu',
+    closeMenu: 'Fechar aba de menu',
+    home: 'Voltar para a homepage'
+  },
+  menu: {
+    random: 'Me surpreenda',
+    account: 'Minha conta',
+    albums: 'Álbuns',
+    support: 'Apoie o projeto com Livepix',
+    language: 'Idioma',
+    exploreBy: 'Explorar por',
+    genre: 'Gênero',
+    country: 'País',
+    decade: 'Década',
+    decades: 'Décadas',
+    decadeYears: (decade: string) => `Anos da década: ${decade}`,
+    showLess: 'Ver menos',
+    showAll: (total: number) => `Ver todos (${total})`,
+    loadFailed: 'Não foi possível carregar.'
+  },
+  search: {
+    label: 'Buscar por álbum, banda, gênero ou país',
+    placeholder: 'Faça sua busca',
+    help: 'Você pode pesquisar por álbum, banda/artista, gênero ou país.',
+    failed: 'A busca não respondeu. Tente de novo em instantes.',
+    empty:
+      'Não foi possível encontrar o álbum, banda/artista, gênero ou país buscado.',
+    albums: 'Álbuns',
+    genres: 'Gêneros',
+    country: 'País'
+  },
+  userAlbums: {
+    favoritedTitle: 'Meus favoritos',
+    favoritedEmpty:
+      'Você ainda não tem favoritos. Toque na estrela de um álbum para guardá-lo aqui.',
+    listenedTitle: 'Meus ouvidos',
+    listenedEmpty:
+      'Nenhum álbum marcado como ouvido. Toque no fone de um álbum para guardá-lo aqui.',
+    signInFirst: 'Entre na sua conta para ver seus álbuns.',
+    failed: 'Não foi possível carregar seus álbuns.'
+  },
+  consent: {
+    label: 'Aviso de cookies',
+    text: 'Usamos cookies para entender as visitas e mostrar os comentários. Você escolhe.',
+    learnMore: 'Saiba mais',
+    reject: 'Recusar',
+    accept: 'Aceitar'
+  },
+  auth: {
+    openModal: 'Abrir modal de login',
+    closeModal: 'Fechar modal de login',
+    close: 'Fechar',
+    titles: {
+      profile: 'Sua conta',
+      signup: 'Criar conta',
+      lost: 'Recuperar senha',
+      reset: 'Nova senha',
+      login: 'Entrar'
+    },
+    about:
+      'Bandas 1 Álbum é um projeto sem fins lucrativos dedicado a preservar e dar visibilidade a bandas e artistas que lançaram apenas um álbum, mantendo essas obras acessíveis para quem ama música.',
+    createAccount: 'Crie sua conta',
+    aboutFavorites: 'para guardar seus favoritos e',
+    contribute: 'contribua',
+    aboutContribute: 'para que o projeto continue existindo.',
+    username: 'Usuário',
+    usernameOrEmail: 'Usuário ou e-mail',
+    password: 'Senha',
+    signIn: 'Entrar',
+    signUp: 'Registrar',
+    backToLogin: 'Voltar para o login',
+    signInToAccount: 'Entrar na conta',
+    login: {
+      title: 'Bem-vindo de volta',
+      description: 'Digite seus dados para fazer login',
+      submitting: 'Entrando...',
+      forgot: 'Esqueceu sua senha?',
+      failed:
+        'Não foi possível entrar na sua conta, confira seus dados e tente novamente.'
+    },
+    signup: {
+      done: 'Usuário cadastrado!',
+      doneText:
+        'Faça login no botão abaixo para favoritar e marcar álbuns como ouvidos.',
+      description: 'Cadastre seus dados no formulário',
+      fullName: 'Nome completo',
+      email: 'E-mail',
+      password: (min: number) => `Senha (mínimo de ${min} caracteres)`,
+      submit: 'Criar conta',
+      submitting: 'Criando conta...',
+      failed:
+        'Não foi possível criar a sua conta, confira seus dados e tente novamente.'
+    },
+    lost: {
+      doneText:
+        'Verifique o teu e-mail e clique no link para trocar sua senha.',
+      description:
+        'Digite seu e-mail ou usuário para receber um link de recuperação.',
+      submit: 'Enviar link de recuperação',
+      submitting: 'Enviando...',
+      failed: 'Não foi possível enviar o link. Tente de novo em instantes.'
+    },
+    reset: {
+      title: 'Digite sua nova senha',
+      doneText: 'Volte para a página de login para entrar em sua conta.',
+      doneButton: 'Fazer login',
+      submit: 'Criar nova senha',
+      submitting: 'Criando...',
+      failed:
+        'Não foi possível trocar a senha. O link pode ter expirado; peça um novo.'
+    },
+    profile: {
+      title: 'Perfil',
+      listened: 'Álbuns ouvidos',
+      favorited: 'Álbuns favoritados',
+      published: 'Álbuns publicados',
+      signOut: 'Sair'
+    }
+  },
+  privacy: {
+    description:
+      'Quais dados o Bandas 1 Álbum usa, para quê, e como mudar sua escolha de cookies.',
+    intro:
+      'Esta página explica quais dados o Bandas 1 Álbum usa e como você pode controlá-los.',
+    browsingTitle: 'Se você só navega',
+    browsing:
+      'Com o seu aceite, usamos o Google Analytics para saber quais páginas são visitadas e o que é buscado no site. Sem o aceite, ele não é carregado.',
+    accountTitle: 'Se você cria uma conta',
+    account:
+      'Guardamos nome, usuário, e-mail, senha (de forma cifrada) e os álbuns que você marca como favoritos ou ouvidos. Usamos esses dados para manter a sua conta e recuperar a sua senha. Seu acesso fica salvo no navegador até você sair. A foto do perfil vem do Gravatar, a partir do seu e-mail.',
+    thirdPartyTitle: 'Serviços de terceiros',
+    thirdParty:
+      'Estes serviços podem usar cookies próprios e seguem suas próprias políticas:',
+    thirdPartyList: [
+      'Disqus, nos comentários: com o aceite, carrega quando você chega a eles; sem o aceite, só se você tocar em “Ver comentários”.',
+      'YouTube, quando você toca uma música.',
+      'Spotify, nas páginas que têm review em podcast.'
+    ],
+    affiliate:
+      'Os links de compra levam a lojas externas e alguns são de afiliado: o projeto pode receber uma comissão, sem custo extra para você.',
+    rightsTitle: 'Seus direitos',
+    rights: 'Você pode pedir acesso, correção ou exclusão dos seus dados pelo',
+    instagram: 'Instagram do projeto',
+    choiceTitle: 'Sua escolha de cookies',
+    accepted: 'Você aceitou os cookies.',
+    rejected: 'Você recusou os cookies.',
+    change: 'Mudar minha escolha'
+  }
+}
+
+export type Messages = typeof pt

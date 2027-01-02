@@ -10,7 +10,7 @@ const years = (...items: [number, number][]) =>
 describe('painel da navbar', () => {
   it('mostra anos quando o período é curto, sem pular os vazios', () => {
     expect(
-      buildTimeline(years([1974, 2], [1976, 1])).map((bar) => [
+      buildTimeline(years([1974, 2], [1976, 1]), String).map((bar) => [
         bar.label,
         bar.count,
         bar.href
@@ -24,9 +24,10 @@ describe('painel da navbar', () => {
 
   it('agrupa por década quando o período é longo', () => {
     expect(
-      buildTimeline(years([1969, 1], [1971, 4], [1979, 1], [2001, 2])).map(
-        (bar) => [bar.label, bar.count]
-      )
+      buildTimeline(
+        years([1969, 1], [1971, 4], [1979, 1], [2001, 2]),
+        String
+      ).map((bar) => [bar.label, bar.count])
     ).toEqual([
       ['60', 1],
       ['70', 5],
@@ -37,8 +38,8 @@ describe('painel da navbar', () => {
   })
 
   it('não desenha um período de um ano só', () => {
-    expect(buildTimeline(years([1971, 3]))).toEqual([])
-    expect(buildTimeline([])).toEqual([])
+    expect(buildTimeline(years([1971, 3]), String)).toEqual([])
+    expect(buildTimeline([], String)).toEqual([])
   })
 
   it('só aponta o auge quando há um ano na frente', () => {

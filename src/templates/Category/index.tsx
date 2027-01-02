@@ -9,7 +9,9 @@ import {
   toAlbumsInfiniteData,
   useGetAlbums
 } from '@/api/Albums/GetAlbums'
-import { SITE_URL, absoluteUrl } from '@/lib/seo/site'
+import { getMessages, useLocale } from '@/i18n'
+import { languageAlternates, pageUrl } from '@/lib/seo/alternates'
+import { absoluteUrl } from '@/lib/seo/site'
 import { getCategorySeoDescription } from '@/lib/seo/listingMeta'
 import {
   buildAlbumItemListJsonLd,
@@ -38,6 +40,8 @@ export default function CategoryTemplate({
   initialPage,
   initialSeo
 }: CategoryTemplateProps) {
+  const locale = useLocale()
+  const t = getMessages(locale)
   const loadMoreRef = useRef<HTMLDivElement | null>(null)
   const {
     data: categoryData,
@@ -68,38 +72,41 @@ export default function CategoryTemplate({
   const path = initialSeo?.canonicalPath ?? `/${category}/${slug}`
 
   const pageTitle = meta?.context?.title
-    ? `${meta.context.title} ‹ ${meta.context.page} | Bandas 1 Álbum`
-    : initialSeo?.title ?? 'Bandas 1 Álbum'
+    ? t.seo.categoryTitle(category, meta.context.title, meta.context.page)
+    : initialSeo?.title ?? t.siteName
 
   const pageDescription = getCategorySeoDescription(meta)
   const playlists = meta?.context?.playlists
   const personImage = meta?.context?.image || null
-  const canonicalUrl = `${SITE_URL}${path}`
+  const canonicalUrl = pageUrl(path, locale)
   const listName = meta?.context?.title
     ? `${meta.context.page} › ${meta.context.title}`
     : undefined
   const personJsonLd = meta?.context
-    ? buildPersonPageJsonLd(meta.context)
+    ? buildPersonPageJsonLd(meta.context, locale)
     : null
   const ogImage = personImage
-    ? { url: absoluteUrl(personImage), alt: meta?.context?.title || 'Pessoa' }
+    ? {
+        url: absoluteUrl(personImage),
+        alt: meta?.context?.title || t.seo.personAlt
+      }
     : {
         url: absoluteUrl('/cover.png'),
         width: 1280,
         height: 720,
-        alt: 'Bandas 1 Álbum'
+        alt: t.siteName
       }
 
   return (
     <>
       <Head>
-        <title>{pageTitle}</title>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
             __html: safeJsonLdStringify(
               buildBreadcrumbListJsonLd(
-                buildCategoryBreadcrumbItems(meta, path)
+                buildCategoryBreadcrumbItems(meta, path, locale),
+                locale
               )
             )
           }}
@@ -116,7 +123,11 @@ export default function CategoryTemplate({
           type="application/ld+json"
           dangerouslySetInnerHTML={{
             __html: safeJsonLdStringify(
-              buildAlbumItemListJsonLd(flattenAlbumPages(initialPage), listName)
+              buildAlbumItemListJsonLd(
+                flattenAlbumPages(initialPage),
+                locale,
+                listName
+              )
             )
           }}
         />
@@ -125,6 +136,7 @@ export default function CategoryTemplate({
         title={pageTitle}
         description={pageDescription}
         canonical={canonicalUrl}
+        languageAlternates={languageAlternates(path)}
         openGraph={{
           url: canonicalUrl,
           images: [ogImage]
@@ -152,7 +164,7 @@ export default function CategoryTemplate({
           />
         </>
       ) : (
-        <p>Nenhum álbum foi encontrado.</p>
+        <p>{t.common.noAlbums}</p>
       )}
       <div ref={loadMoreRef} />
     </>

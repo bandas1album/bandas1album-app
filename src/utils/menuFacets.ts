@@ -8,18 +8,16 @@ export type Decade = {
 }
 
 /** Mais álbuns primeiro; empate em ordem alfabética. */
-export function sortByCount(items: MenuFacet[]): MenuFacet[] {
+export function sortByCount(items: MenuFacet[], lang: string): MenuFacet[] {
   return [...items].sort(
-    (a, b) => b.count - a.count || a.title.localeCompare(b.title, 'pt-BR')
+    (a, b) => b.count - a.count || a.title.localeCompare(b.title, lang)
   )
 }
 
-/** "Anos 70" até 1999; "Anos 2000" em diante. */
-export function decadeLabel(start: number): string {
-  return `Anos ${start < 2000 ? String(start).slice(2) : start}`
-}
-
-export function groupByDecade(years: MenuFacet[]): Decade[] {
+export function groupByDecade(
+  years: MenuFacet[],
+  decadeLabel: (start: number) => string
+): Decade[] {
   const decades = new Map<number, Decade>()
 
   for (const item of years) {

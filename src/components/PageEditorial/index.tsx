@@ -1,3 +1,4 @@
+import { useMessages } from '@/i18n'
 import Markdown from 'react-markdown'
 import * as S from './styles'
 
@@ -11,10 +12,11 @@ export default function PageEditorial({
   content,
   variant = 'content'
 }: PageEditorialProps) {
+  const t = useMessages()
   if (!content?.trim()) return null
 
   return (
-    <S.Wrapper $variant={variant} aria-label="Texto introdutório">
+    <S.Wrapper $variant={variant} aria-label={t.common.introText}>
       <Markdown skipHtml={true}>{content}</Markdown>
     </S.Wrapper>
   )

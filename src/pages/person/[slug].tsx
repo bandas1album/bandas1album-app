@@ -1,5 +1,6 @@
 import type { GetStaticPaths, GetStaticProps } from 'next'
 import type { GetAlbumsResponse } from '@/api/Albums/GetAlbums/types'
+import { getMessages, toLocale } from '@/i18n'
 import CategoryTemplate from '@/templates/Category'
 import {
   fetchAllPersonSlugs,
@@ -53,7 +54,8 @@ export const getStaticProps: GetStaticProps<PersonPageProps> = async (ctx) => {
   }
 
   try {
-    const data = await fetchCategoryFirstPage('person', slug)
+    const locale = toLocale(ctx.locale)
+    const data = await fetchCategoryFirstPage('person', slug, locale)
     if (!data) return { notFound: true, revalidate: 60 }
 
     const ctxMeta = data.meta?.context
@@ -68,7 +70,11 @@ export const getStaticProps: GetStaticProps<PersonPageProps> = async (ctx) => {
       return { notFound: true, revalidate: 300 }
     }
 
-    const title = `${ctxMeta.title} ‹ ${ctxMeta.page} | Bandas 1 Álbum`
+    const title = getMessages(locale).seo.categoryTitle(
+      'person',
+      ctxMeta.title,
+      ctxMeta.page
+    )
     const description = getCategorySeoDescription(data.meta)
 
     return {

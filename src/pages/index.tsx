@@ -1,5 +1,6 @@
 import type { GetStaticProps } from 'next'
 import type { GetAlbumsResponse } from '@/api/Albums/GetAlbums/types'
+import { toLocale } from '@/i18n'
 import HomeTemplate from '@/templates/Home'
 import { fetchAlbumsFirstPage } from '@/lib/seo/serverAlbum'
 
@@ -11,9 +12,11 @@ export default function Home({ initialPage }: HomePageProps) {
   return <HomeTemplate initialPage={initialPage} />
 }
 
-export const getStaticProps: GetStaticProps<HomePageProps> = async () => {
+export const getStaticProps: GetStaticProps<HomePageProps> = async ({
+  locale
+}) => {
   try {
-    const initialPage = await fetchAlbumsFirstPage()
+    const initialPage = await fetchAlbumsFirstPage(toLocale(locale))
 
     return {
       props: { initialPage },

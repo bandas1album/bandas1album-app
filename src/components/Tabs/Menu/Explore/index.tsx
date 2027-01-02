@@ -1,3 +1,4 @@
+import { useMessages } from '@/i18n'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { useMemo, useState } from 'react'
@@ -18,11 +19,11 @@ import {
   TextButton
 } from './styles'
 
-const TABS: { type: MenuFacetType; label: string }[] = [
-  { type: 'genre', label: 'Gênero' },
-  { type: 'country', label: 'País' },
-  { type: 'released', label: 'Década' }
-]
+const TABS = [
+  { type: 'genre', label: 'genre' },
+  { type: 'country', label: 'country' },
+  { type: 'released', label: 'decade' }
+] as const
 
 const INITIAL_ITEMS = 8
 
@@ -63,8 +64,9 @@ function Terms({
   items: MenuFacet[]
   category: 'genre' | 'country'
 }) {
+  const t = useMessages()
   const [showAll, setShowAll] = useState(false)
-  const sorted = useMemo(() => sortByCount(items), [items])
+  const sorted = useMemo(() => sortByCount(items, t.lang), [items, t.lang])
 
   return (
     <ChipList>
@@ -79,7 +81,7 @@ function Terms({
             aria-expanded={showAll}
             onClick={() => setShowAll((prev) => !prev)}
           >
-            {showAll ? 'Ver menos' : `Ver todos (${sorted.length})`}
+            {showAll ? t.menu.showLess : t.menu.showAll(sorted.length)}
           </TextButton>
         </li>
       )}
@@ -88,7 +90,11 @@ function Terms({
 }
 
 function Decades({ items }: { items: MenuFacet[] }) {
-  const decades = useMemo(() => groupByDecade(items), [items])
+  const t = useMessages()
+  const decades = useMemo(
+    () => groupByDecade(items, t.common.decade),
+    [items, t.common.decade]
+  )
   const [selected, setSelected] = useState<number | null>(null)
 
   if (!decades.length) return null
@@ -100,7 +106,7 @@ function Decades({ items }: { items: MenuFacet[] }) {
 
   return (
     <>
-      <ChipList aria-label="Décadas">
+      <ChipList aria-label={t.menu.decades}>
         {decades.map((decade) => (
           <li key={decade.start}>
             <ChipButton
@@ -113,7 +119,7 @@ function Decades({ items }: { items: MenuFacet[] }) {
           </li>
         ))}
       </ChipList>
-      <ChipList $divided aria-label={`Anos da década: ${active.label}`}>
+      <ChipList $divided aria-label={t.menu.decadeYears(active.label)}>
         <FacetLinks items={active.years} category="year" />
       </ChipList>
     </>
@@ -121,13 +127,14 @@ function Decades({ items }: { items: MenuFacet[] }) {
 }
 
 export default function Explore({ opened }: { opened: boolean }) {
+  const t = useMessages()
   const [type, setType] = useState<MenuFacetType>('genre')
   // Só busca com o menu aberto, e apenas a aba escolhida.
   const { data, isError, refetch } = useGetMenuFacet(type, opened)
 
   return (
     <ExploreBox>
-      <ExploreTabs role="group" aria-label="Explorar por">
+      <ExploreTabs role="group" aria-label={t.menu.exploreBy}>
         {TABS.map((tab) => (
           <ExploreTab
             key={tab.type}
@@ -135,7 +142,7 @@ export default function Explore({ opened }: { opened: boolean }) {
             aria-pressed={type === tab.type}
             onClick={() => setType(tab.type)}
           >
-            {tab.label}
+            {t.menu[tab.label]}
           </ExploreTab>
         ))}
       </ExploreTabs>
@@ -150,13 +157,13 @@ export default function Explore({ opened }: { opened: boolean }) {
         <ExploreMessage aria-live="polite">
           {isError ? (
             <>
-              Não foi possível carregar.{' '}
+              {t.menu.loadFailed}{' '}
               <TextButton type="button" onClick={() => refetch()}>
-                Tentar de novo
+                {t.common.retry}
               </TextButton>
             </>
           ) : (
-            'Carregando…'
+            t.common.loading
           )}
         </ExploreMessage>
       )}

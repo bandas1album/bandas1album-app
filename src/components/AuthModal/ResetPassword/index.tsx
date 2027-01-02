@@ -1,3 +1,4 @@
+import { useMessages } from '@/i18n'
 import { Input } from '@/components/Input'
 import * as S from '../styles'
 import { ButtonFull } from '@/components/Buttons/ButtonFull'
@@ -27,6 +28,7 @@ export const AuthResetPassword = ({
   message,
   reset
 }: TResetPassword) => {
+  const t = useMessages()
   const { open, resetCredentials, clearResetCredentials } = useAuthUI()
   const [form, setForm] = useState<TResetPasswordParams>({
     key: resetCredentials?.key || '',
@@ -48,16 +50,14 @@ export const AuthResetPassword = ({
       {isSuccess ? (
         <S.ViewSuccess>
           <S.ViewTitle>{message}</S.ViewTitle>
-          <S.ViewSubtitle>
-            Volte para a página de login para entrar em sua conta.
-          </S.ViewSubtitle>
+          <S.ViewSubtitle>{t.auth.reset.doneText}</S.ViewSubtitle>
           <ButtonFull
             onClick={() => {
               clearResetCredentials()
               reset()
               open('login')
             }}
-            label="Fazer login"
+            label={t.auth.reset.doneButton}
             type="button"
           ></ButtonFull>
         </S.ViewSuccess>
@@ -68,13 +68,13 @@ export const AuthResetPassword = ({
             onSubmit(form)
           }}
         >
-          <S.FormTitle>Digite sua nova senha</S.FormTitle>
+          <S.FormTitle>{t.auth.reset.title}</S.FormTitle>
 
           <Input
             required={true}
             id="username"
             type="password"
-            label="Senha"
+            label={t.auth.password}
             icon={<LockClosed />}
             onChange={(e) =>
               setForm((fields) => ({
@@ -86,13 +86,13 @@ export const AuthResetPassword = ({
           <ButtonFull
             type="submit"
             disabled={isSubmitting || !form.key || !form.login}
-            label={isSubmitting ? 'Criando...' : 'Criar nova senha'}
+            label={isSubmitting ? t.auth.reset.submitting : t.auth.reset.submit}
           ></ButtonFull>
           <ButtonFull
             type="button"
             style="text"
             disabled={isSubmitting}
-            label="Voltar para o login"
+            label={t.auth.backToLogin}
             icon={<ArrowBack />}
             onClick={() => open('login')}
           ></ButtonFull>

@@ -1,7 +1,5 @@
+import { getMessages, type Locale } from '@/i18n'
 import type { GetAlbumsResponse } from '@/api/Albums/GetAlbums/types'
-
-const HOME_SEO_FALLBACK =
-  'O projeto Bandas 1 Álbum eterniza bandas e artistas que lançaram apenas um álbum na carreira.'
 
 export function getHomeContent(
   meta?: GetAlbumsResponse['meta']
@@ -11,9 +9,10 @@ export function getHomeContent(
 }
 
 export function getHomeSeoDescription(
-  meta?: GetAlbumsResponse['meta']
+  meta: GetAlbumsResponse['meta'] | undefined,
+  locale: Locale
 ): string {
-  return meta?.description?.trim() || HOME_SEO_FALLBACK
+  return meta?.description?.trim() || getMessages(locale).seo.homeDescription
 }
 
 export function getCategoryIntro(

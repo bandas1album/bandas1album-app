@@ -1,3 +1,4 @@
+import { useMessages } from '@/i18n'
 import { decodeBrokenUnicode } from '@/utils/decodeUnicode'
 import { List, ListTitle, ListWrapper, TrackPlay } from './styles'
 import type { Album, AlbumTrack } from '@/api/types/Album'
@@ -11,6 +12,7 @@ type AlbumTrackListProps = {
 }
 
 export default function AlbumTracklist({ album, list }: AlbumTrackListProps) {
+  const t = useMessages()
   const {
     playAlbumTrack,
     isPlaying,
@@ -22,7 +24,7 @@ export default function AlbumTracklist({ album, list }: AlbumTrackListProps) {
 
   return (
     <ListWrapper>
-      <ListTitle>Lista de faixas</ListTitle>
+      <ListTitle>{t.album.tracklist}</ListTitle>
       <List>
         {list?.map((track, index) => {
           const playable = isTrackPlayable(album, index)
@@ -47,8 +49,8 @@ export default function AlbumTracklist({ album, list }: AlbumTrackListProps) {
                   type="button"
                   aria-label={
                     showPause
-                      ? `Pausar ${decodeBrokenUnicode(track.name)}`
-                      : `Tocar ${decodeBrokenUnicode(track.name)}`
+                      ? t.album.pause(decodeBrokenUnicode(track.name))
+                      : t.album.play(decodeBrokenUnicode(track.name))
                   }
                   onClick={() => playAlbumTrack(album, index)}
                 >

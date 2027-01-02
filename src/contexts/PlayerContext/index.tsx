@@ -16,6 +16,7 @@ import {
   PlaySkipBack,
   PlaySkipForward
 } from '@styled-icons/ionicons-solid'
+import { useMessages } from '@/i18n'
 import type { Album } from '@/api/types/Album'
 import type { PlayerAlbumMeta, PlayerQueueTrack, PlayerState } from './types'
 import {
@@ -1030,12 +1031,13 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
     ]
   )
 
+  const t = useMessages()
   const currentTrack = currentIndex != null ? queue[currentIndex] ?? null : null
   const trackName = decodeBrokenUnicode(
     chapters[chapterPosition]?.name ||
       currentTrack?.name ||
       album?.title ||
-      'Tocando'
+      t.player.nowPlaying
   )
   const artistName = album?.artist || album?.title || ''
   const hasNext =
@@ -1079,7 +1081,7 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
           <>
             <S.MiniText
               href={`/album/${album?.slug ?? ''}`}
-              title="Voltar ao álbum"
+              title={t.player.backToAlbum}
             >
               <strong>{trackName}</strong>
               <span>
@@ -1095,7 +1097,7 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
             <S.MiniControls>
               <S.MiniButton
                 type="button"
-                aria-label="Faixa anterior"
+                aria-label={t.player.previous}
                 $wideOnly
                 onClick={playPrev}
               >
@@ -1103,7 +1105,7 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
               </S.MiniButton>
               <S.MiniButton
                 type="button"
-                aria-label={isPlaying ? 'Pausar' : 'Tocar'}
+                aria-label={isPlaying ? t.player.pause : t.player.play}
                 $main
                 onClick={toggle}
               >
@@ -1111,7 +1113,7 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
               </S.MiniButton>
               <S.MiniButton
                 type="button"
-                aria-label="Próxima faixa"
+                aria-label={t.player.next}
                 $wideOnly
                 disabled={!hasNext}
                 onClick={playNext}
@@ -1120,7 +1122,7 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
               </S.MiniButton>
               <S.MiniButton
                 type="button"
-                aria-label="Fechar player"
+                aria-label={t.player.close}
                 onClick={close}
               >
                 <Close size={20} />

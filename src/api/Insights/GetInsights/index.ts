@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { apiBaseUrl } from '@/lib/apiBaseUrl'
+import { useLocale, type Locale } from '@/i18n'
 import type { Album } from '@/api/types/Album'
 
 /** Página de onde o painel foi aberto; sem categoria, é o acervo todo. */
@@ -39,25 +40,25 @@ export type Insights = {
 
 export async function getInsights({
   category,
-  slug
-}: InsightsScope): Promise<Insights> {
-  const params = new URLSearchParams()
+  slug,
+  locale
+}: InsightsScope & { locale: Locale }): Promise<Insights> {
+  const params = new URLSearchParams({ lang: locale })
   if (category && slug) {
     params.set('category', category)
     params.set('slug', slug)
   }
-  const query = params.toString()
-  const res = await fetch(
-    `${apiBaseUrl}/api/insights${query ? `?${query}` : ''}`
-  )
+  const res = await fetch(`${apiBaseUrl}/api/insights?${params}`)
   if (!res.ok) throw new Error('Failed to fetch insights')
   return ((await res.json()) as { data: Insights }).data
 }
 
-export const useGetInsights = (scope: InsightsScope, enabled: boolean) =>
-  useQuery({
-    queryKey: ['insights', scope.category ?? '', scope.slug ?? ''],
-    queryFn: () => getInsights(scope),
+export const useGetInsights = (scope: InsightsScope, enabled: boolean) => {
+  const locale = useLocale()
+  return useQuery({
+    queryKey: ['insights', locale, scope.category ?? '', scope.slug ?? ''],
+    queryFn: () => getInsights({ ...scope, locale }),
     enabled,
     staleTime: 60 * 60 * 1000
   })
+}

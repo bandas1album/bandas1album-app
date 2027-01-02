@@ -1,5 +1,5 @@
 import UserAlbumsTemplate from '@/templates/UserAlbums'
 
-export default function PageOuvidos() {
+export default function PageListened() {
   return <UserAlbumsTemplate type="listened" />
 }

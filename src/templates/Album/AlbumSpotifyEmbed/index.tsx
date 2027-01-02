@@ -1,3 +1,4 @@
+import { useMessages } from '@/i18n'
 import { AlbumContentTitle } from '../AlbumDescription/style'
 import { safeSpotifyEmbedUrl } from '@/utils/safeSpotifyEmbedUrl'
 import { EmbedFrame, EmbedWrapper } from './styles'
@@ -11,19 +12,16 @@ export default function AlbumSpotifyEmbed({
   url,
   albumTitle
 }: AlbumSpotifyEmbedProps) {
+  const t = useMessages()
   const embedUrl = safeSpotifyEmbedUrl(url)
   if (!embedUrl) return null
 
-  const title = albumTitle
-    ? `Podcast de review do álbum ${albumTitle}`
-    : 'Podcast de review do álbum'
-
   return (
     <EmbedWrapper>
-      <AlbumContentTitle>Review no Spotify</AlbumContentTitle>
+      <AlbumContentTitle>{t.album.spotifyReview}</AlbumContentTitle>
       <EmbedFrame
         src={embedUrl}
-        title={title}
+        title={t.album.spotifyFrame(albumTitle)}
         allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
         loading="lazy"
         allowFullScreen

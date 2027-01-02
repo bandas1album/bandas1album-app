@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useLocale, type Locale } from '@/i18n'
 import { apiBaseUrl } from '@/lib/apiBaseUrl'
 import type { GetMenuResponse } from '../GetMenu/types'
 
@@ -11,13 +12,17 @@ export type MenuFacet = {
 }
 
 /** Lista completa de um filtro do menu (todas as páginas da API). */
-export async function getMenuFacet(type: MenuFacetType): Promise<MenuFacet[]> {
+export async function getMenuFacet(
+  type: MenuFacetType,
+  locale: Locale
+): Promise<MenuFacet[]> {
   const items: MenuFacet[] = []
   let page = 1
   let totalPages = 1
 
   do {
     const params = new URLSearchParams({
+      lang: locale,
       type,
       page: String(page),
       per_page: '100',
@@ -42,10 +47,12 @@ export async function getMenuFacet(type: MenuFacetType): Promise<MenuFacet[]> {
   return items
 }
 
-export const useGetMenuFacet = (type: MenuFacetType, enabled: boolean) =>
-  useQuery({
-    queryKey: ['menu-facet', type],
-    queryFn: () => getMenuFacet(type),
+export const useGetMenuFacet = (type: MenuFacetType, enabled: boolean) => {
+  const locale = useLocale()
+  return useQuery({
+    queryKey: ['menu-facet', locale, type],
+    queryFn: () => getMenuFacet(type, locale),
     enabled,
     staleTime: 60 * 60 * 1000
   })
+}

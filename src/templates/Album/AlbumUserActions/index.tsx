@@ -1,3 +1,4 @@
+import { useMessages } from '@/i18n'
 import {
   Star as StarOutlined,
   Headset as HeadsetOutlined
@@ -19,6 +20,7 @@ type TAlbumUserActions = {
 }
 
 export const AlbumUserActions = ({ id, albumSlug }: TAlbumUserActions) => {
+  const t = useMessages()
   const { token, refetchUser } = useAuth()
   const { open } = useAuthUI()
   const { data: isFavorited, refetch: refetchFavorited } = useGetAlbumFlags({
@@ -82,7 +84,7 @@ export const AlbumUserActions = ({ id, albumSlug }: TAlbumUserActions) => {
       >
         {isFavorited?.active ? <StarFilled /> : <StarOutlined />}
         <span>
-          {isFavorited?.active ? 'Desmarcar' : 'Marcar'} como favorito
+          {isFavorited?.active ? t.album.unfavorite : t.album.favorite}
         </span>
       </S.ActionButton>
       <S.ActionButton
@@ -91,7 +93,9 @@ export const AlbumUserActions = ({ id, albumSlug }: TAlbumUserActions) => {
         onClick={() => doListened()}
       >
         {isListened?.active ? <HeadsetFilled /> : <HeadsetOutlined />}
-        <span>{isListened?.active ? 'Desmarcar' : 'Marcar'} como ouvido</span>
+        <span>
+          {isListened?.active ? t.album.unlistened : t.album.listened}
+        </span>
       </S.ActionButton>
     </S.Actions>
   )

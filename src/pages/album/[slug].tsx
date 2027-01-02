@@ -1,3 +1,4 @@
+import { toLocale, useMessages } from '@/i18n'
 import type { GetStaticPaths, GetStaticProps } from 'next'
 import type { Album } from '@/api/types/Album'
 import { fetchAlbumBySlug, fetchAllAlbumSlugs } from '@/lib/seo/serverAlbum'
@@ -39,7 +40,7 @@ export const getStaticProps: GetStaticProps<PageProps> = async (context) => {
   if (!slug || slug === 'undefined') return { notFound: true }
 
   try {
-    const album = await fetchAlbumBySlug(slug)
+    const album = await fetchAlbumBySlug(slug, toLocale(context.locale))
     if (!album) {
       // 404 real — revalida em breve para não “grudar” se o álbum voltar
       return { notFound: true, revalidate: 60 }
@@ -58,6 +59,7 @@ export const getStaticProps: GetStaticProps<PageProps> = async (context) => {
 }
 
 export default function PageAlbum({ slug, album: ssrAlbum }: PageProps) {
+  const t = useMessages()
   const router = useRouter()
   const slugFromQuery =
     typeof router.query.slug === 'string' ? router.query.slug : ''
@@ -75,9 +77,9 @@ export default function PageAlbum({ slug, album: ssrAlbum }: PageProps) {
     return (
       <>
         <Head>
-          <title>Álbum | Bandas 1 Álbum</title>
+          <title>{`${t.album.album} | ${t.siteName}`}</title>
         </Head>
-        <p>Álbum inválido.</p>
+        <p>{t.album.invalid}</p>
       </>
     )
   }
@@ -86,10 +88,10 @@ export default function PageAlbum({ slug, album: ssrAlbum }: PageProps) {
     return (
       <>
         <Head>
-          <title>Carregando… | Bandas 1 Álbum</title>
+          <title>{`${t.common.loading} | ${t.siteName}`}</title>
           <meta name="robots" content="noindex,follow" />
         </Head>
-        <p>Carregando…</p>
+        <p>{t.common.loading}</p>
       </>
     )
   }
@@ -98,10 +100,10 @@ export default function PageAlbum({ slug, album: ssrAlbum }: PageProps) {
     return (
       <>
         <Head>
-          <title>Carregando… | Bandas 1 Álbum</title>
+          <title>{`${t.common.loading} | ${t.siteName}`}</title>
           <meta name="robots" content="noindex,follow" />
         </Head>
-        <p>Carregando…</p>
+        <p>{t.common.loading}</p>
       </>
     )
   }
@@ -110,13 +112,11 @@ export default function PageAlbum({ slug, album: ssrAlbum }: PageProps) {
     return (
       <>
         <Head>
-          <title>Erro | Bandas 1 Álbum</title>
+          <title>{`${t.album.error} | ${t.siteName}`}</title>
           <meta name="robots" content="noindex,follow" />
         </Head>
         <p role="alert">
-          {isNotFoundError(error)
-            ? 'Álbum não encontrado.'
-            : 'Não foi possível carregar o álbum.'}
+          {isNotFoundError(error) ? t.album.notFound : t.album.loadFailed}
         </p>
       </>
     )

@@ -4,6 +4,7 @@ export type TimelineBar = {
   label: string
   title: string
   count: number
+  decade?: boolean
   /** Só anos têm página própria; décadas não. */
   href?: string
 }
@@ -12,7 +13,10 @@ export type TimelineBar = {
 const MAX_YEAR_BARS = 12
 
 /** Barras contínuas, sem pular os anos (ou décadas) que não têm álbum. */
-export function buildTimeline(years: InsightsItem[]): TimelineBar[] {
+export function buildTimeline(
+  years: InsightsItem[],
+  decadeLabel: (start: number) => string
+): TimelineBar[] {
   const counts = new Map(years.map((item) => [Number(item.slug), item.count]))
   const values = Array.from(counts.keys())
   if (values.length < 2) return []
@@ -41,7 +45,7 @@ export function buildTimeline(years: InsightsItem[]): TimelineBar[] {
       if (decadeOf(year) === start) count += total
     })
     const label = start < 2000 ? String(start).slice(2) : String(start)
-    bars.push({ label, title: `Anos ${label}`, count })
+    bars.push({ label, title: decadeLabel(start), count, decade: true })
   }
   return bars
 }

@@ -1,3 +1,4 @@
+import { useMessages } from '@/i18n'
 import {
   MenuFooter,
   MenuList,
@@ -16,6 +17,7 @@ import {
   PersonCircle,
   Shuffle
 } from '@styled-icons/ionicons-outline'
+import LanguageSwitch from './LanguageSwitch'
 import Explore from './Explore'
 import { CardMenu } from '@/components/CardMenu'
 import { useGetMenu } from '@/api/Menu/GetMenu'
@@ -33,6 +35,7 @@ type TabsMenuProps = {
 }
 
 export default function TabsMenu({ opened, onClose }: TabsMenuProps) {
+  const t = useMessages()
   const router = useRouter()
   const { token } = useAuth()
   const { open: openAuth } = useAuthUI()
@@ -70,7 +73,7 @@ export default function TabsMenu({ opened, onClose }: TabsMenuProps) {
         >
           <Shuffle aria-hidden="true" />
           <span aria-live="polite">
-            {random === 'error' ? 'Tentar de novo' : 'Me surpreenda'}
+            {random === 'error' ? t.common.retry : t.menu.random}
           </span>
         </MenuShortcut>
 
@@ -81,7 +84,7 @@ export default function TabsMenu({ opened, onClose }: TabsMenuProps) {
             openAuth()
           }}
         >
-          <span>{token ? 'Minha conta' : 'Entrar'}</span>
+          <span>{token ? t.menu.account : t.common.signIn}</span>
           <PersonCircle aria-hidden="true" />
         </MenuShortcut>
       </MenuShortcuts>
@@ -93,7 +96,7 @@ export default function TabsMenu({ opened, onClose }: TabsMenuProps) {
           }}
         >
           <MenuTitle>
-            <span>Álbuns</span>
+            <span>{t.menu.albums}</span>
             <ChevronDownCircle />
           </MenuTitle>
 
@@ -168,7 +171,7 @@ export default function TabsMenu({ opened, onClose }: TabsMenuProps) {
             href="https://livepix.gg/bandas1album"
             target="_blank"
             rel="noopener noreferrer"
-            title="Apoie o projeto com Livepix"
+            title={t.menu.support}
           >
             <Heart />
           </a>
@@ -176,8 +179,11 @@ export default function TabsMenu({ opened, onClose }: TabsMenuProps) {
       </MenuSocial>
 
       <MenuFooter>
-        <Link href="/sobre/privacidade">Privacidade</Link>
-        <strong>Bandas 1 Álbum © 2021-{year}</strong>
+        <LanguageSwitch />
+        <Link href="/about/privacy">{t.common.privacy}</Link>
+        <strong>
+          {t.siteName} © 2021-{year}
+        </strong>
       </MenuFooter>
     </MenuNav>
   )

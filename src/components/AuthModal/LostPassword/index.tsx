@@ -1,3 +1,4 @@
+import { useMessages } from '@/i18n'
 import { Input } from '@/components/Input'
 import * as S from '../styles'
 import { ButtonFull } from '@/components/Buttons/ButtonFull'
@@ -23,6 +24,7 @@ export const AuthLostPassword = ({
   isSubmitting,
   message
 }: TLostPassword) => {
+  const t = useMessages()
   const { open } = useAuthUI()
   const [form, setForm] = useState<TLostPasswordParams>({
     login: ''
@@ -33,15 +35,13 @@ export const AuthLostPassword = ({
       {isSuccess ? (
         <S.ViewSuccess>
           <S.ViewTitle>{message}</S.ViewTitle>
-          <S.ViewSubtitle>
-            Verifique o teu e-mail e clique no link para trocar sua senha.
-          </S.ViewSubtitle>
+          <S.ViewSubtitle>{t.auth.lost.doneText}</S.ViewSubtitle>
           <ButtonFull
             onClick={() => {
               reset()
               open('login')
             }}
-            label="Voltar para o login"
+            label={t.auth.backToLogin}
             type="button"
           ></ButtonFull>
         </S.ViewSuccess>
@@ -52,16 +52,14 @@ export const AuthLostPassword = ({
             onSubmit(form)
           }}
         >
-          <S.FormTitle>Esqueceu sua senha?</S.FormTitle>
-          <S.FormDescription>
-            Digite seu e-mail ou usuário para receber um link de recuperação.
-          </S.FormDescription>
+          <S.FormTitle>{t.auth.login.forgot}</S.FormTitle>
+          <S.FormDescription>{t.auth.lost.description}</S.FormDescription>
 
           <Input
             required={true}
             id="username"
             type="text"
-            label="Usuário ou e-mail"
+            label={t.auth.usernameOrEmail}
             icon={<Person />}
             onChange={(e) =>
               setForm((fields) => ({
@@ -74,13 +72,13 @@ export const AuthLostPassword = ({
           <ButtonFull
             type="submit"
             disabled={isSubmitting}
-            label={isSubmitting ? 'Enviando...' : 'Enviar link de recuperação'}
+            label={isSubmitting ? t.auth.lost.submitting : t.auth.lost.submit}
           ></ButtonFull>
           <ButtonFull
             type="button"
             style="text"
             disabled={isSubmitting}
-            label="Voltar para o login"
+            label={t.auth.backToLogin}
             icon={<ArrowBack />}
             onClick={() => open('login')}
           ></ButtonFull>

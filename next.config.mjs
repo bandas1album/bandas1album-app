@@ -13,6 +13,12 @@ const nextConfig = {
   reactStrictMode: true,
   // Impede o `next dev` de criar um AGENTS.md na raiz do projeto.
   agentRules: false,
+  // Inglês sem prefixo; português em /pt. Mesma lista de src/i18n/locales.ts.
+  i18n: {
+    locales: ['en', 'pt'],
+    defaultLocale: 'en',
+    localeDetection: false
+  },
   compiler: {
     styledComponents: true
   },
@@ -25,6 +31,25 @@ const nextConfig = {
   },
   async redirects() {
     return [
+      // Páginas que só existiam em português.
+      {
+        source: '/en/sobre/privacidade',
+        destination: '/pt/about/privacy',
+        permanent: true,
+        locale: false
+      },
+      {
+        source: '/en/conta/favoritos',
+        destination: '/pt/account/favorites',
+        permanent: true,
+        locale: false
+      },
+      {
+        source: '/en/conta/ouvidos',
+        destination: '/pt/account/listened',
+        permanent: true,
+        locale: false
+      },
       {
         source: '/genero/:slug',
         destination: '/genre/:slug',

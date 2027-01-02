@@ -1,3 +1,4 @@
+import { useMessages } from '@/i18n'
 import Link from 'next/link'
 import {
   TabsButton,
@@ -16,6 +17,7 @@ const SEARCH_PANEL_ID = 'tabs-panel-search'
 const MENU_PANEL_ID = 'tabs-panel-menu'
 
 export default function Tabs() {
+  const t = useMessages()
   const [openedTabs, setOpenedTabs] = useState({
     state: false,
     tab: ''
@@ -83,7 +85,7 @@ export default function Tabs() {
     >
       <TabsItem
         id={SEARCH_PANEL_ID}
-        aria-label="Aba de busca"
+        aria-label={t.tabs.search}
         hidden={!isOpenedSearch}
         $opened={isOpenedSearch}
       >
@@ -91,7 +93,7 @@ export default function Tabs() {
       </TabsItem>
       <TabsItem
         id={MENU_PANEL_ID}
-        aria-label="Aba de menu"
+        aria-label={t.tabs.menu}
         hidden={!isOpenedMenu}
         $opened={isOpenedMenu}
       >
@@ -102,9 +104,7 @@ export default function Tabs() {
       </TabsItem>
       <TabsWrapper $opened={openedTabs.state}>
         <TabsButton
-          aria-label={
-            isOpenedSearch ? 'Fechar aba de busca' : 'Abrir aba de busca'
-          }
+          aria-label={isOpenedSearch ? t.tabs.closeSearch : t.tabs.openSearch}
           aria-controls={SEARCH_PANEL_ID}
           aria-expanded={isOpenedSearch}
           onClick={() => {
@@ -122,7 +122,7 @@ export default function Tabs() {
           <Search aria-hidden="true" />
         </TabsButton>
         <Link
-          aria-label="Voltar para a homepage"
+          aria-label={t.tabs.home}
           href="/"
           onClick={() =>
             setOpenedTabs({
@@ -134,7 +134,7 @@ export default function Tabs() {
           <TabsLogo></TabsLogo>
         </Link>
         <TabsButton
-          aria-label={isOpenedMenu ? 'Fechar aba de menu' : 'Abrir aba de menu'}
+          aria-label={isOpenedMenu ? t.tabs.closeMenu : t.tabs.openMenu}
           aria-controls={MENU_PANEL_ID}
           aria-expanded={isOpenedMenu}
           onClick={() => {

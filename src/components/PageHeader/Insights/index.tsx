@@ -1,3 +1,4 @@
+import { useMessages } from '@/i18n'
 import Image from 'next/image'
 import Link from 'next/link'
 import {
@@ -7,8 +8,6 @@ import {
 } from '@/api/Insights/GetInsights'
 import { buildTimeline, findPeakYear } from '@/utils/insights'
 import * as S from './styles'
-
-const formatNumber = (value: number) => value.toLocaleString('pt-BR')
 
 type ChipsProps = {
   title: string
@@ -48,43 +47,44 @@ export default function Insights({
   scope: InsightsScope
   opened: boolean
 }) {
+  const messages = useMessages()
+  const t = messages.insights
+  const formatNumber = (value: number) => value.toLocaleString(messages.lang)
   const { data, isError, refetch } = useGetInsights(scope, opened)
   const { category } = scope
 
   if (isError) {
     return (
       <S.Message>
-        Não deu para carregar agora.{' '}
+        {t.error}{' '}
         <S.Retry type="button" onClick={() => void refetch()}>
-          Tentar de novo
+          {messages.common.retry}
         </S.Retry>
       </S.Message>
     )
   }
-  if (!data) return <S.Message role="status">Carregando…</S.Message>
+  if (!data)
+    return <S.Message role="status">{messages.common.loading}</S.Message>
 
-  const bars = buildTimeline(data.years)
+  const bars = buildTimeline(data.years, messages.common.decade)
   const highest = Math.max(1, ...bars.map((bar) => bar.count))
   const peak = category ? findPeakYear(data.years) : null
   const { pearl } = data
 
   const stats: [string, string][] = [
-    [formatNumber(data.albums), data.albums === 1 ? 'álbum' : 'álbuns'],
-    [formatNumber(data.tracks), data.tracks === 1 ? 'faixa' : 'faixas']
+    [formatNumber(data.albums), t.albums(data.albums)],
+    [formatNumber(data.tracks), t.tracks(data.tracks)]
   ]
   if (category !== 'country') {
     stats.push([
       formatNumber(data.countries_total),
-      data.countries_total === 1 ? 'país' : 'países'
+      t.countries(data.countries_total)
     ])
   }
   if (category !== 'genre') {
-    stats.push([
-      formatNumber(data.genres_total),
-      data.genres_total === 1 ? 'gênero' : 'gêneros'
-    ])
+    stats.push([formatNumber(data.genres_total), t.genres(data.genres_total)])
   }
-  if (peak) stats.push([peak, 'ano com mais álbuns'])
+  if (peak) stats.push([peak, t.peakYear])
 
   return (
     <S.Content>
@@ -98,11 +98,7 @@ export default function Insights({
       <S.Grid>
         {bars.length ? (
           <section>
-            <S.Title>
-              {bars[0]?.title.startsWith('Anos')
-                ? 'Álbuns por década'
-                : 'Álbuns por ano'}
-            </S.Title>
+            <S.Title>{bars[0]?.decade ? t.byDecade : t.byYear}</S.Title>
             <S.Bars>
               {bars.map((bar) => {
                 const content = (
@@ -136,7 +132,7 @@ export default function Insights({
         ) : null}
         {pearl ? (
           <section>
-            <S.Title>Pérola do dia</S.Title>
+            <S.Title>{t.pearl}</S.Title>
             <S.Pearl as={Link} href={`/album/${pearl.slug}`}>
               {pearl.cover ? (
                 <Image src={pearl.cover} alt="" width={80} height={80} />
@@ -154,17 +150,15 @@ export default function Insights({
           </section>
         ) : null}
         <Chips
-          title={
-            category === 'genre' ? 'Aparece junto com' : 'Gêneros mais comuns'
-          }
+          title={category === 'genre' ? t.relatedGenres : t.topGenres}
           items={data.genres}
           path="genre"
         />
         {category ? (
-          <Chips title="De onde vem" items={data.countries} path="country" />
+          <Chips title={t.origins} items={data.countries} path="country" />
         ) : null}
-        <Chips title="Gravadoras" items={data.labels} />
-        <Chips title="Anos vizinhos" items={data.neighbors} path="year" />
+        <Chips title={t.labels} items={data.labels} />
+        <Chips title={t.nearbyYears} items={data.neighbors} path="year" />
       </S.Grid>
     </S.Content>
   )

@@ -1,6 +1,6 @@
 {
-  "name": "Bandas 1 Álbum",
-  "short_name": "Bandas 1 Álbum",
+  "name": "One Album Bands",
+  "short_name": "One Album Bands",
   "icons": [
     {
       "src": "/favicon/web-app-manifest-192x192.png",
@@ -28,7 +28,7 @@
     }
   ],
   "background_color": "#292556",
-  "description": "Bandas e artistas que lançaram apenas um álbum na carreira.",
+  "description": "Bands and artists who released only one album.",
   "display": "standalone",
   "start_url": "/",
   "theme_color": "#292556"

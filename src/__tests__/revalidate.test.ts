@@ -42,30 +42,37 @@ describe('POST /api/revalidate', () => {
     expect(revalidate.mock.calls.map(([p]) => p)).toEqual([
       '/album/quill',
       '/',
+      '/pt/album/quill',
+      '/pt',
       '/album/quill'
     ])
     expect(log).toHaveBeenCalledTimes(1)
     expect(res.status).toHaveBeenCalledWith(200)
     expect(res.json).toHaveBeenCalledWith({
       ok: true,
-      revalidated: ['/', '/album/quill'],
+      revalidated: ['/', '/pt/album/quill', '/pt', '/album/quill'],
       failed: undefined
     })
   })
 
   it('gives up after three attempts and reports the failure', async () => {
     const revalidate = jest.fn((path: string) =>
-      path === '/' ? Promise.resolve() : Promise.reject(new Error('503'))
+      path === '/' || path === '/pt'
+        ? Promise.resolve()
+        : Promise.reject(new Error('503'))
     )
     const { res, done } = run(revalidate)
     await jest.runAllTimersAsync()
     await done
 
-    expect(revalidate).toHaveBeenCalledTimes(4)
+    expect(revalidate).toHaveBeenCalledTimes(8)
     expect(res.json).toHaveBeenCalledWith({
       ok: true,
-      revalidated: ['/'],
-      failed: [{ path: '/album/quill', error: '503' }]
+      revalidated: ['/', '/pt'],
+      failed: [
+        { path: '/album/quill', error: '503' },
+        { path: '/pt/album/quill', error: '503' }
+      ]
     })
   })
 })

@@ -1,3 +1,4 @@
+import { useMessages } from '@/i18n'
 import {
   Infos,
   InfosArtist,
@@ -71,6 +72,7 @@ export default function AlbumInfo({
   year,
   social
 }: AlbumInfoProps) {
+  const t = useMessages()
   const { playAlbum, isAlbumActive, isPlaying } = usePlayer()
   const canPlay = canPlayAlbum(album)
   const showPause = canPlay && isAlbumActive(album.slug) && isPlaying
@@ -83,8 +85,8 @@ export default function AlbumInfo({
             type="button"
             aria-label={
               showPause
-                ? `Pausar ${title || 'álbum'}`
-                : `Tocar ${title || 'álbum'}`
+                ? t.album.pause(title || t.album.fallbackName)
+                : t.album.play(title || t.album.fallbackName)
             }
             onClick={() => playAlbum(album)}
           >

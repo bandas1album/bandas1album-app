@@ -1,3 +1,4 @@
+import { useMessages } from '@/i18n'
 import { Switch } from '@/components/Switch'
 import * as S from '../styles'
 import { useAuthUI } from '@/contexts/AuthUIContext'
@@ -18,6 +19,7 @@ export default function AuthLogin({
   isSubmitting,
   isError
 }: TAuthLogin) {
+  const t = useMessages()
   const { open } = useAuthUI()
   const [form, setForm] = useState<TGenerateTokenParams>({
     username: '',
@@ -35,21 +37,19 @@ export default function AuthLogin({
           onSubmit(form)
         }}
       >
-        <S.FormTitle>Bem-vindo de volta</S.FormTitle>
-        <S.FormDescription>
-          Digite seus dados para fazer login
-        </S.FormDescription>
+        <S.FormTitle>{t.auth.login.title}</S.FormTitle>
+        <S.FormDescription>{t.auth.login.description}</S.FormDescription>
         <Switch
           onChange={(active) => !active && open('signup')}
           isActive={true}
-          trueLabel="Entrar"
-          falseLabel="Registrar"
+          trueLabel={t.auth.signIn}
+          falseLabel={t.auth.signUp}
         ></Switch>
         <Input
           required={true}
           id="username"
           type="text"
-          label="Usuário ou e-mail"
+          label={t.auth.usernameOrEmail}
           icon={<Person />}
           onChange={(e) =>
             setForm((fields) => ({ ...fields, username: e.target.value }))
@@ -59,7 +59,7 @@ export default function AuthLogin({
           required={true}
           id="password"
           type="password"
-          label="Senha"
+          label={t.auth.password}
           icon={<LockClosed />}
           onChange={(e) =>
             setForm((fields) => ({ ...fields, password: e.target.value }))
@@ -68,18 +68,17 @@ export default function AuthLogin({
         <ButtonFull
           type="submit"
           disabled={!isFormValid || isSubmitting}
-          label={isSubmitting ? 'Entrando...' : 'Entrar na conta'}
+          label={
+            isSubmitting ? t.auth.login.submitting : t.auth.signInToAccount
+          }
         ></ButtonFull>
         <S.AuthForgot onClick={() => open('lost')}>
-          Esqueceu sua senha?
+          {t.auth.login.forgot}
         </S.AuthForgot>
         {isError && (
           <S.AuthMessage>
             <AlertCircle width={24} height={16} />
-            <p>
-              Não foi possível entrar na sua conta, confira seus dados e tente
-              novamente.
-            </p>
+            <p>{t.auth.login.failed}</p>
           </S.AuthMessage>
         )}
       </S.AuthForm>

@@ -8,7 +8,9 @@ import { AlbumUserActions } from './AlbumUserActions'
 import * as S from './styles'
 import PageHeader from '@/components/PageHeader'
 import type { Album } from '@/api/types/Album'
-import { SITE_URL, absoluteUrl } from '@/lib/seo/site'
+import { getMessages, useLocale } from '@/i18n'
+import { languageAlternates, pageUrl } from '@/lib/seo/alternates'
+import { absoluteUrl } from '@/lib/seo/site'
 import {
   buildAlbumBreadcrumbItems,
   buildBreadcrumbListJsonLd,
@@ -26,6 +28,10 @@ const DisqusComments = dynamic(() => import('@/components/DisqusComments'), {
 })
 
 export default function AlbumTemplate(data: Album) {
+  const locale = useLocale()
+  const t = getMessages(locale)
+  const path = `/album/${data.slug}`
+  const url = pageUrl(path, locale)
   const pageTitle =
     data?.title === data?.artist
       ? data?.title
@@ -34,11 +40,10 @@ export default function AlbumTemplate(data: Album) {
   return (
     <>
       <Head>
-        <title>{pageTitle} | Bandas 1 Álbum</title>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: safeJsonLdStringify(buildMusicAlbumJsonLd(data))
+            __html: safeJsonLdStringify(buildMusicAlbumJsonLd(data, locale))
           }}
         />
         <script
@@ -46,18 +51,19 @@ export default function AlbumTemplate(data: Album) {
           dangerouslySetInnerHTML={{
             __html: safeJsonLdStringify(
               buildBreadcrumbListJsonLd(
-                buildAlbumBreadcrumbItems(data, pageTitle)
+                buildAlbumBreadcrumbItems(data, pageTitle, locale),
+                locale
               )
             )
           }}
         />
       </Head>
       <NextSeo
-        title={`${pageTitle} | Bandas 1 Álbum`}
+        title={`${pageTitle} | ${t.siteName}`}
         description={data?.meta_description}
         openGraph={{
           type: 'music.album',
-          url: `${SITE_URL}/album/${data.slug}`,
+          url,
           images: [
             {
               url: data?.cover
@@ -65,11 +71,12 @@ export default function AlbumTemplate(data: Album) {
                 : absoluteUrl('/cover.png'),
               width: 1280,
               height: 720,
-              alt: `Capa do álbum ${data?.title} de ${data?.artist}`
+              alt: t.seo.coverAlt(data?.title ?? '', data?.artist ?? '')
             }
           ]
         }}
-        canonical={`${SITE_URL}/album/${data.slug}`}
+        canonical={url}
+        languageAlternates={languageAlternates(path)}
       />
 
       <PageHeader>{pageTitle}</PageHeader>

@@ -1,3 +1,4 @@
+import { useMessages } from '@/i18n'
 import { Switch } from '@/components/Switch'
 import * as S from '../styles'
 import { useAuthUI } from '@/contexts/AuthUIContext'
@@ -27,6 +28,7 @@ export default function AuthSignup({
   message,
   isSuccess
 }: TAuthSignup) {
+  const t = useMessages()
   const { open } = useAuthUI()
   const [form, setForm] = useState<TCreateUserParams>({
     name: '',
@@ -45,17 +47,14 @@ export default function AuthSignup({
     <>
       {isSuccess ? (
         <S.ViewSuccess>
-          <S.ViewTitle>Usuário cadastrado!</S.ViewTitle>
-          <S.ViewSubtitle>
-            Faça login no botão abaixo para favoritar e marcar álbuns como
-            ouvidos.
-          </S.ViewSubtitle>
+          <S.ViewTitle>{t.auth.signup.done}</S.ViewTitle>
+          <S.ViewSubtitle>{t.auth.signup.doneText}</S.ViewSubtitle>
           <ButtonFull
             onClick={() => {
               reset()
               open('login')
             }}
-            label="Entrar na conta"
+            label={t.auth.signInToAccount}
             type="button"
           ></ButtonFull>
         </S.ViewSuccess>
@@ -66,21 +65,19 @@ export default function AuthSignup({
             onSubmit(form)
           }}
         >
-          <S.FormTitle>Crie sua conta</S.FormTitle>
-          <S.FormDescription>
-            Cadastre seus dados no formulário
-          </S.FormDescription>
+          <S.FormTitle>{t.auth.createAccount}</S.FormTitle>
+          <S.FormDescription>{t.auth.signup.description}</S.FormDescription>
           <Switch
             onChange={(active) => active && open('login')}
             isActive={false}
-            trueLabel="Entrar"
-            falseLabel="Registrar"
+            trueLabel={t.auth.signIn}
+            falseLabel={t.auth.signUp}
           ></Switch>
           <Input
             required={true}
             id="name"
             type="text"
-            label="Nome completo"
+            label={t.auth.signup.fullName}
             onChange={(e) =>
               setForm((fields) => ({ ...fields, name: e.target.value }))
             }
@@ -89,7 +86,7 @@ export default function AuthSignup({
             required={true}
             id="username"
             type="text"
-            label="Usuário"
+            label={t.auth.username}
             onChange={(e) =>
               setForm((fields) => ({ ...fields, username: e.target.value }))
             }
@@ -98,7 +95,7 @@ export default function AuthSignup({
             required={true}
             id="email"
             type="email"
-            label="E-mail"
+            label={t.auth.signup.email}
             onChange={(e) =>
               setForm((fields) => ({ ...fields, email: e.target.value }))
             }
@@ -107,7 +104,7 @@ export default function AuthSignup({
             required={true}
             id="password"
             type="password"
-            label={`Senha (mínimo de ${MIN_PASSWORD} caracteres)`}
+            label={t.auth.signup.password(MIN_PASSWORD)}
             minLength={MIN_PASSWORD}
             onChange={(e) =>
               setForm((fields) => ({ ...fields, password: e.target.value }))
@@ -116,15 +113,14 @@ export default function AuthSignup({
           <ButtonFull
             type="submit"
             disabled={!isFormValid || isSubmitting}
-            label={isSubmitting ? 'Criando conta...' : 'Criar conta'}
+            label={
+              isSubmitting ? t.auth.signup.submitting : t.auth.signup.submit
+            }
           ></ButtonFull>
           {isError && (
             <S.AuthMessage>
               <AlertCircle width={24} height={16} />
-              <p>
-                {message ||
-                  'Não foi possível criar a sua conta, confira seus dados e tente novamente.'}
-              </p>
+              <p>{message || t.auth.signup.failed}</p>
             </S.AuthMessage>
           )}
         </S.AuthForm>

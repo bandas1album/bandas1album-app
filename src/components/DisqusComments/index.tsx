@@ -1,3 +1,4 @@
+import { useMessages } from '@/i18n'
 import { DiscussionEmbed } from 'disqus-react'
 import { CommentsWrapper } from './styles'
 import { useEffect, useRef, useState } from 'react'
@@ -22,11 +23,13 @@ type DisqusWindow = Window & {
 }
 
 export default function DisqusComments({ slug, id, title }: TDisqusComments) {
+  const t = useMessages()
   const containerRef = useRef<HTMLDivElement | null>(null)
   const [shouldLoad, setShouldLoad] = useState(false)
   // O Disqus usa cookies próprios: sem aceite, só carrega no clique.
   const canAutoLoad = useConsent() === 'accepted'
   const disqusShortname = 'bandas1album'
+  // Um endereço só: a conversa é a mesma em todos os idiomas.
   const pageUrl = `https://bandas1album.com.br/album/${slug}`
   const disqusConfig = {
     url: pageUrl,
@@ -83,7 +86,7 @@ export default function DisqusComments({ slug, id, title }: TDisqusComments) {
       ) : (
         <ButtonFull
           type="button"
-          label="Ver comentários"
+          label={t.album.showComments}
           onClick={() => setShouldLoad(true)}
         />
       )}

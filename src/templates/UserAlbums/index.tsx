@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { NextSeo } from 'next-seo'
+import { useMessages } from '@/i18n'
 import ListAlbums from '@/components/ListAlbums'
 import PageHeader from '@/components/PageHeader'
 import { ButtonFull } from '@/components/Buttons/ButtonFull'
@@ -10,25 +11,14 @@ import { useAuthUI } from '@/contexts/AuthUIContext'
 import { useInfiniteScrollLoadMore } from '@/hooks/useInfiniteScrollLoadMore'
 import * as S from './styles'
 
-const TEXTS: Record<UserAlbumsType, { title: string; empty: string }> = {
-  favorited: {
-    title: 'Meus favoritos',
-    empty:
-      'Você ainda não tem favoritos. Toque na estrela de um álbum para guardá-lo aqui.'
-  },
-  listened: {
-    title: 'Meus ouvidos',
-    empty:
-      'Nenhum álbum marcado como ouvido. Toque no fone de um álbum para guardá-lo aqui.'
-  }
-}
-
 export default function UserAlbumsTemplate({ type }: { type: UserAlbumsType }) {
+  const t = useMessages()
   const { token } = useAuth()
   const { open } = useAuthUI()
   const loadMoreRef = useRef<HTMLDivElement | null>(null)
   const { data, isError, refetch, ...query } = useGetUserAlbums(type, token)
-  const { title, empty } = TEXTS[type]
+  const title = t.userAlbums[`${type}Title`]
+  const empty = t.userAlbums[`${type}Empty`]
 
   useInfiniteScrollLoadMore(loadMoreRef, {
     hasNextPage: query.hasNextPage,
@@ -40,26 +30,30 @@ export default function UserAlbumsTemplate({ type }: { type: UserAlbumsType }) {
 
   return (
     <>
-      <NextSeo title={`${title} | Bandas 1 Álbum`} noindex />
+      <NextSeo title={`${title} | ${t.siteName}`} noindex />
       <PageHeader>{title}</PageHeader>
 
       {!token ? (
         <S.Message>
-          <p>Entre na sua conta para ver seus álbuns.</p>
-          <ButtonFull type="button" label="Entrar" onClick={() => open()} />
+          <p>{t.userAlbums.signInFirst}</p>
+          <ButtonFull
+            type="button"
+            label={t.common.signIn}
+            onClick={() => open()}
+          />
         </S.Message>
       ) : isError && !data ? (
         <S.Message role="alert">
-          <p>Não foi possível carregar seus álbuns.</p>
+          <p>{t.userAlbums.failed}</p>
           <ButtonFull
             type="button"
-            label="Tentar de novo"
+            label={t.common.retry}
             onClick={() => refetch()}
           />
         </S.Message>
       ) : !data ? (
         <S.Message role="status">
-          <p>Carregando…</p>
+          <p>{t.common.loading}</p>
         </S.Message>
       ) : isEmpty ? (
         <S.Message>

@@ -1,10 +1,15 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { GetMenuParams, GetMenuResponse } from './types'
 
+import { useLocale, type Locale } from '@/i18n'
 import { apiBaseUrl } from '@/lib/apiBaseUrl'
 
-const getMenu = async ({ pageParam = 1, type }: GetMenuParams) => {
+const getMenu = async (
+  { pageParam = 1, type }: GetMenuParams,
+  locale: Locale
+) => {
   const params = new URLSearchParams({
+    lang: locale,
     type,
     page: String(pageParam)
   })
@@ -18,9 +23,10 @@ const getMenu = async ({ pageParam = 1, type }: GetMenuParams) => {
 }
 
 export const useGetMenu = (type: string, enabled: boolean) => {
+  const locale = useLocale()
   return useInfiniteQuery({
-    queryKey: ['menu', type],
-    queryFn: ({ pageParam = 1 }) => getMenu({ pageParam, type }),
+    queryKey: ['menu', locale, type],
+    queryFn: ({ pageParam = 1 }) => getMenu({ pageParam, type }, locale),
 
     getNextPageParam: (lastPage) => {
       const { page, total_pages } = lastPage.meta.pagination

@@ -1,4 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
+import { LOCALES, localizedPath } from '@/i18n'
 
 type RevalidateBody = {
   slug?: string
@@ -77,7 +78,10 @@ export default async function handler(
 
   const revalidated: string[] = []
   let failed: { path: string; error: string }[] = []
-  let pending = Array.from(paths)
+  // O WordPress manda o caminho sem idioma: vale para todas as versões.
+  let pending = LOCALES.flatMap((locale) =>
+    Array.from(paths, (path) => localizedPath(path, locale))
+  )
 
   // Quem falha volta para o fim da fila: o WordPress não lê esta resposta, então
   // sem nova tentativa a página ficaria antiga até o ISR expirar.

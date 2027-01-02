@@ -2,6 +2,7 @@ import { InfiniteData, useInfiniteQuery } from '@tanstack/react-query'
 import { GetAlbumsResponse } from './types'
 import { PaginationParams } from '../../types/Pagination'
 
+import { useLocale, type Locale } from '@/i18n'
 import { apiBaseUrl } from '@/lib/apiBaseUrl'
 
 export const HOME_ALBUMS_PARAMS: PaginationParams = {
@@ -18,14 +19,12 @@ export const toAlbumsInfiniteData = (
   pageParams: [1]
 })
 
-const getAlbums = async ({
-  pageParam,
-  per_page,
-  order,
-  order_by,
-  taxonomy
-}: PaginationParams) => {
+const getAlbums = async (
+  { pageParam, per_page, order, order_by, taxonomy }: PaginationParams,
+  locale: Locale
+) => {
   const params = new URLSearchParams({
+    lang: locale,
     page: String(pageParam),
     per_page: String(per_page),
     order_by: String(order_by),
@@ -44,9 +43,10 @@ const getAlbums = async ({
   return res.json() as Promise<GetAlbumsResponse>
 }
 
-export const albumsListQueryKey = (params: PaginationParams) =>
+export const albumsListQueryKey = (params: PaginationParams, locale: Locale) =>
   [
     'albums',
+    locale,
     {
       per_page: params.per_page,
       order: params.order,
@@ -68,9 +68,10 @@ export const useGetAlbums = (
   params: PaginationParams,
   options?: UseGetAlbumsOptions
 ) => {
+  const locale = useLocale()
   return useInfiniteQuery({
-    queryKey: albumsListQueryKey(params),
-    queryFn: ({ pageParam = 1 }) => getAlbums({ ...params, pageParam }),
+    queryKey: albumsListQueryKey(params, locale),
+    queryFn: ({ pageParam = 1 }) => getAlbums({ ...params, pageParam }, locale),
     getNextPageParam: (lastPage) => {
       const pagination = lastPage.meta?.pagination
       if (!pagination) return undefined

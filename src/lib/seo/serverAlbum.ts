@@ -1,13 +1,17 @@
 import type { Album } from '@/api/types/Album'
 import type { GetAlbumsResponse } from '@/api/Albums/GetAlbums/types'
 import type { GetMenuResponse } from '@/api/Menu/GetMenu/types'
+import type { Locale } from '@/i18n'
 import { apiBaseUrl } from '@/lib/apiBaseUrl'
 import { fetchWithRetry } from '@/lib/fetchWithRetry'
 
 /** Server-only: 404 → null, other errors → throw */
-export async function fetchAlbumBySlug(slug: string): Promise<Album | null> {
+export async function fetchAlbumBySlug(
+  slug: string,
+  locale: Locale
+): Promise<Album | null> {
   const res = await fetchWithRetry(
-    `${apiBaseUrl}/api/album/${encodeURIComponent(slug)}`
+    `${apiBaseUrl}/api/album/${encodeURIComponent(slug)}?lang=${locale}`
   )
 
   if (res.status === 404) return null
@@ -45,8 +49,11 @@ async function fetchMenuPage(
 }
 
 /** First page of the home album listing (matches client list params). */
-export async function fetchAlbumsFirstPage(): Promise<GetAlbumsResponse> {
+export async function fetchAlbumsFirstPage(
+  locale: Locale
+): Promise<GetAlbumsResponse> {
   const params = new URLSearchParams({
+    lang: locale,
     page: '1',
     per_page: '30',
     order_by: 'date',
@@ -60,9 +67,11 @@ export async function fetchAlbumsFirstPage(): Promise<GetAlbumsResponse> {
 /** First page of taxonomy listing (genre / country / year). */
 export async function fetchCategoryFirstPage(
   category: string,
-  slug: string
+  slug: string,
+  locale: Locale
 ): Promise<GetAlbumsResponse | null> {
   const params = new URLSearchParams({
+    lang: locale,
     page: '1',
     per_page: '30',
     order_by: 'date',
