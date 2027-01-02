@@ -3,14 +3,12 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState
 } from 'react'
 import Image from 'next/image'
 import {
-  Close,
   Pause,
   Play,
   PlaySkipBack,
@@ -38,10 +36,8 @@ import {
 import { decodeBrokenUnicode } from '@/utils/decodeUnicode'
 import type Plyr from 'plyr'
 import 'plyr/dist/plyr.css'
+import { useSwipe } from './useSwipe'
 import * as S from './styles'
-
-const useIsomorphicLayoutEffect =
-  typeof window !== 'undefined' ? useLayoutEffect : useEffect
 
 const PlayerContext = createContext<PlayerState | undefined>(undefined)
 
@@ -132,7 +128,26 @@ const albumPlaylistId = (album: Album) =>
 
 type PlayerSource = { videoId: string } | { playlistId: string }
 
-type CoverRect = { top: number; left: number; width: number; height: number }
+const sourceKey = (source: PlayerSource) =>
+  'videoId' in source ? `video:${source.videoId}` : `list:${source.playlistId}`
+
+/** Troca o que está aberto no player, já tocando. */
+function loadIntoPlayer(player: Plyr, source: PlayerSource) {
+  const { embed, media } = player
+  if (!embed) return
+  // Sem isto o Plyr pausa o que não foi ele quem mandou tocar, e só avisa do
+  // primeiro erro.
+  embed.hasPlayed = true
+  if (media) media.error = undefined
+  if ('videoId' in source) embed.loadVideoById?.(source.videoId)
+  else embed.loadPlaylist?.({ listType: 'playlist', list: source.playlistId })
+}
+
+/** Sem som depois deste tempo, o navegador bloqueou: o botão volta a "tocar". */
+const START_TIMEOUT_MS = 4000
+
+/** Estado "carregando" do YouTube. */
+const YT_BUFFERING = 3
 
 export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
   const [album, setAlbum] = useState<PlayerAlbumMeta | null>(null)
@@ -145,25 +160,24 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
   /** Faixas do vídeo único, pela minutagem. Vazio quando não se aplica. */
   const [chapters, setChapters] = useState<Chapter[]>([])
   const [chapterPosition, setChapterPosition] = useState(-1)
-  const [coverRect, setCoverRect] = useState<CoverRect | null>(null)
-  const [coverSlug, setCoverSlug] = useState<string | null>(null)
 
   const playerRef = useRef<Plyr | null>(null)
   const playerHostRef = useRef<HTMLDivElement | null>(null)
-  const coverHostRef = useRef<HTMLElement | null>(null)
-  const coverSlugRef = useRef<string | null>(null)
   const albumRef = useRef<PlayerAlbumMeta | null>(null)
   const queueRef = useRef<PlayerQueueTrack[]>([])
   const currentIndexRef = useRef<number | null>(null)
   const isPlayingRef = useRef(false)
-  const loadedVideoIdRef = useRef<string | null>(null)
-  const creatingRef = useRef<Promise<Plyr | null> | null>(null)
-  const coverRectRafRef = useRef<number | null>(null)
+  /** O que está aberto no player: `video:ID` ou `list:ID`. */
+  const loadedKeyRef = useRef<string | null>(null)
+  /** O player responde a comandos; antes disso, o play fica só na intenção. */
+  const readyRef = useRef(false)
+  /** O que está aberto já tocou de fato (não só foi pedido). */
+  const startedRef = useRef(false)
+  const startTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const playNextRef = useRef<() => void>(() => undefined)
   /** Intenção do usuário: deve continuar tocando se o SO/YouTube pausar sozinho. */
   const wantPlayingRef = useRef(false)
   const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const prevModeRef = useRef<'pip' | 'cover' | null>(null)
   /** Construtor do Plyr pré-carregado — evita await no primeiro toque (gesto mobile). */
   const plyrCtorRef = useRef<typeof Plyr | null>(null)
   /** Álbum tocando pela playlist do YouTube (ela avança as faixas sozinha). */
@@ -179,11 +193,6 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
   const chaptersDurationRef = useRef(0)
 
   const hasSession = currentIndex != null
-  const isCoverMode = Boolean(
-    hasSession && album?.slug && coverSlug === album.slug && coverRect
-  )
-  const isPipMode = hasSession && !isCoverMode
-  const playerMode: 'pip' | 'cover' = isCoverMode ? 'cover' : 'pip'
 
   const setPlayingState = useCallback((next: boolean) => {
     isPlayingRef.current = next
@@ -208,10 +217,7 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
         if (!wantPlayingRef.current) return
         const player = playerRef.current
         if (!player) return
-        void player.play()?.then(
-          () => setPlayingState(true),
-          () => undefined
-        )
+        void player.play()
       }
 
       if (delayMs <= 0) {
@@ -220,12 +226,13 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
       }
       resumeTimerRef.current = setTimeout(run, delayMs)
     },
-    [clearResumeTimer, setPlayingState]
+    [clearResumeTimer]
   )
 
   const syncProgress = useCallback(() => {
     const player = playerRef.current
-    if (!player) return
+    // Antes de tocar, a duração ainda é a do vídeo anterior.
+    if (!player || !startedRef.current) return
     const duration = player.duration
     if (!duration || Number.isNaN(duration)) return
     const current = player.currentTime
@@ -303,47 +310,6 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
     setRemainingSeconds(null)
   }, [])
 
-  const updateCoverRect = useCallback(() => {
-    if (coverRectRafRef.current != null) return
-
-    coverRectRafRef.current = window.requestAnimationFrame(() => {
-      coverRectRafRef.current = null
-
-      const host = coverHostRef.current
-      const playingSlug = albumRef.current?.slug
-      if (
-        !host ||
-        !playingSlug ||
-        coverSlugRef.current !== playingSlug ||
-        currentIndexRef.current == null
-      ) {
-        setCoverRect((prev) => (prev == null ? prev : null))
-        return
-      }
-
-      const rect = host.getBoundingClientRect()
-      const next = {
-        top: Math.round(rect.top),
-        left: Math.round(rect.left),
-        width: Math.round(rect.width),
-        height: Math.round(rect.height)
-      }
-
-      setCoverRect((prev) => {
-        if (
-          prev &&
-          prev.top === next.top &&
-          prev.left === next.left &&
-          prev.width === next.width &&
-          prev.height === next.height
-        ) {
-          return prev
-        }
-        return next
-      })
-    })
-  }, [])
-
   useEffect(() => {
     albumRef.current = album
   }, [album])
@@ -361,24 +327,6 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
       plyrCtorRef.current = mod.default
     })
   }, [])
-
-  useIsomorphicLayoutEffect(() => {
-    updateCoverRect()
-    const host = coverHostRef.current
-    if (!host) return
-
-    const onScrollOrResize = () => updateCoverRect()
-    window.addEventListener('resize', onScrollOrResize)
-    window.addEventListener('scroll', onScrollOrResize, true)
-    const ro = new ResizeObserver(onScrollOrResize)
-    ro.observe(host)
-
-    return () => {
-      window.removeEventListener('resize', onScrollOrResize)
-      window.removeEventListener('scroll', onScrollOrResize, true)
-      ro.disconnect()
-    }
-  }, [album?.slug, currentIndex, coverSlug, updateCoverRect])
 
   /** A playlist só revela seus vídeos depois de aberta; aí vira uma fila normal. */
   const syncPlaylist = useCallback((player: Plyr) => {
@@ -402,7 +350,7 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
     const index = player.embed?.getPlaylistIndex?.() ?? 0
     const current = nextQueue[index]
     if (!current) return
-    loadedVideoIdRef.current = current.youtubeId
+    loadedKeyRef.current = sourceKey({ videoId: current.youtubeId })
     if (currentIndexRef.current !== index) {
       currentIndexRef.current = index
       setCurrentIndex(index)
@@ -411,7 +359,16 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
 
   const bindPlayerEvents = useCallback(
     (player: Plyr) => {
-      player.on('playing', () => syncPlaylist(player))
+      player.on('ready', () => {
+        if (playerRef.current !== player) return
+        readyRef.current = true
+        if (wantPlayingRef.current) void player.play()
+      })
+      player.on('playing', () => {
+        startedRef.current = true
+        setPlayingState(true)
+        syncPlaylist(player)
+      })
       player.on('error', () => {
         if (playerRef.current !== player) return
         const index = currentIndexRef.current ?? 0
@@ -448,23 +405,24 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
     [setPlayingState, syncPlaylist, syncProgress]
   )
 
-  /**
-   * Cria o Plyr de forma síncrona (sem await) para preservar o gesto de toque no mobile.
-   * O iframe do YouTube precisa nascer no mesmo tick do click para o autoplay funcionar.
-   */
-  const createPlayerSync = useCallback(
-    (source: PlayerSource, autoplay: boolean): Plyr | null => {
+  /** Cria o player; sem await, para o play continuar valendo como toque. */
+  const createPlayer = useCallback(
+    (source: PlayerSource, autoplay: boolean) => {
       const PlyrCtor = plyrCtorRef.current
       const host = playerHostRef.current
-      const youtubeId = 'videoId' in source ? source.videoId : ''
-      const playlistId = 'playlistId' in source ? source.playlistId : ''
-      if (!PlyrCtor || !host) return null
-      if (!playlistId && !isValidYouTubeId(youtubeId)) return null
+      if (!PlyrCtor || !host) return
+
+      try {
+        playerRef.current?.destroy()
+      } catch {
+        /* ignore */
+      }
 
       const target = document.createElement('div')
       target.dataset.plyrProvider = 'youtube'
       // "videoseries" é o ID que o YouTube usa para embutir uma playlist.
-      target.dataset.plyrEmbedId = youtubeId || 'videoseries'
+      target.dataset.plyrEmbedId =
+        'videoId' in source ? source.videoId : 'videoseries'
       host.replaceChildren(target)
 
       const player = new PlyrCtor(target, {
@@ -472,92 +430,70 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
         autoplay,
         youtube: {
           ...PLYR_OPTIONS.youtube,
+          // Aberto antes de alguém tocar: sem cookies do YouTube.
+          noCookie: !autoplay,
           autoplay: autoplay ? 1 : 0,
-          ...(playlistId ? { listType: 'playlist', list: playlistId } : {})
+          ...('playlistId' in source
+            ? { listType: 'playlist', list: source.playlistId }
+            : {})
         }
       })
 
       playerRef.current = player
-      loadedVideoIdRef.current = youtubeId || null
-      host.dataset.youtubeId = youtubeId
+      loadedKeyRef.current = sourceKey(source)
+      readyRef.current = false
+      startedRef.current = false
       bindPlayerEvents(player)
-      return player
     },
     [bindPlayerEvents]
   )
 
-  /** Troca source ou cria player; preferir createPlayerSync no caminho do click. */
-  const ensurePlayer = useCallback(
-    async (youtubeId: string, autoplay = false): Promise<Plyr | null> => {
-      if (!isValidYouTubeId(youtubeId)) return null
-      const host = playerHostRef.current
-      if (!host) return null
+  /**
+   * Toca um vídeo ou playlist. O mesmo player atende a todos: no celular, o
+   * navegador só libera o som para um player que já estava aberto no toque.
+   */
+  const openSource = useCallback(
+    (source: PlayerSource) => {
+      const key = sourceKey(source)
+      const player = playerRef.current
+      wantPlayingRef.current = true
+      setPlayingState(true)
 
-      if (creatingRef.current) {
-        await creatingRef.current
-      }
-
-      if (playerRef.current && loadedVideoIdRef.current === youtubeId) {
-        return playerRef.current
-      }
-
-      if (playerRef.current) {
-        const player = playerRef.current
-        loadedVideoIdRef.current = youtubeId
-        host.dataset.youtubeId = youtubeId
-
-        const ready = new Promise<Plyr>((resolve) => {
-          const onReady = () => {
-            player.off('ready', onReady)
-            resolve(player)
-          }
-          player.on('ready', onReady)
-          player.source = {
-            type: 'video',
-            sources: [{ src: youtubeId, provider: 'youtube' }]
-          }
+      if (player && loadedKeyRef.current === key) {
+        // Se ainda estiver abrindo, toca assim que ficar pronto.
+        if (readyRef.current) void player.play()
+      } else if (player && readyRef.current) {
+        loadedKeyRef.current = key
+        startedRef.current = false
+        loadIntoPlayer(player, source)
+      } else if (plyrCtorRef.current) {
+        createPlayer(source, true)
+      } else {
+        loadedKeyRef.current = key
+        void import('plyr').then((mod) => {
+          plyrCtorRef.current = mod.default
+          // Outro álbum pode ter sido aberto enquanto o Plyr carregava.
+          if (loadedKeyRef.current === key) createPlayer(source, true)
         })
+      }
 
-        creatingRef.current = ready
-        const result = await ready
-        creatingRef.current = null
-        if (autoplay) {
-          try {
-            await result.play()
-          } catch {
-            /* mobile pode bloquear se o gesto já expirou */
-          }
+      if (startTimerRef.current) clearTimeout(startTimerRef.current)
+      const check = () => {
+        startTimerRef.current = null
+        if (startedRef.current || !wantPlayingRef.current) return
+        if (playerRef.current?.embed?.getPlayerState?.() === YT_BUFFERING) {
+          startTimerRef.current = setTimeout(check, START_TIMEOUT_MS)
+          return
         }
-        return result
+        setPlayingState(false)
       }
-
-      if (!plyrCtorRef.current) {
-        const mod = await import('plyr')
-        plyrCtorRef.current = mod.default
-      }
-
-      const player = createPlayerSync({ videoId: youtubeId }, autoplay)
-      if (!player) return null
-
-      await new Promise<void>((resolve) => {
-        player.once('ready', () => resolve())
-      })
-
-      if (autoplay) {
-        try {
-          await player.play()
-        } catch {
-          /* autoplay do embed pode ter coberto */
-        }
-      }
-
-      return player
+      startTimerRef.current = setTimeout(check, START_TIMEOUT_MS)
     },
-    [createPlayerSync]
+    [createPlayer, setPlayingState]
   )
 
   const playQueueIndex = useCallback(
-    async (queueIndex: number) => {
+    (queueIndex: number) => {
       const next = queueRef.current[queueIndex]
       if (!next || !isValidYouTubeId(next.youtubeId)) return
 
@@ -566,70 +502,14 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
       setProgress(0)
       setElapsedSeconds(0)
       setRemainingSeconds(null)
-      wantPlayingRef.current = true
 
-      // Já carregado: play ainda no mesmo turno do click (antes de qualquer await).
-      if (playerRef.current && loadedVideoIdRef.current === next.youtubeId) {
-        try {
-          const playResult = playerRef.current.play()
-          setPlayingState(true)
-          updateCoverRect()
-          await playResult
-        } catch {
-          setPlayingState(false)
-        }
-        return
+      const source = { videoId: next.youtubeId }
+      if (loadedKeyRef.current !== sourceKey(source)) {
+        playlistAlbumRef.current = null
       }
-
-      playlistAlbumRef.current = null
-
-      // Troca de faixa: recria o embed no mesmo gesto (source async perde autoplay no mobile).
-      if (playerRef.current && plyrCtorRef.current) {
-        try {
-          playerRef.current.destroy()
-        } catch {
-          /* ignore */
-        }
-        playerRef.current = null
-        loadedVideoIdRef.current = null
-      }
-
-      // Criação síncrona — preserva gesto no iOS/Android.
-      if (plyrCtorRef.current) {
-        const player = createPlayerSync({ videoId: next.youtubeId }, true)
-        if (player) {
-          setPlayingState(true)
-          updateCoverRect()
-          player.once('ready', () => {
-            if (!wantPlayingRef.current) return
-            void player.play()?.then(
-              () => setPlayingState(true),
-              () => undefined
-            )
-          })
-          return
-        }
-      }
-
-      // Fallback (Plyr ainda carregando).
-      const player = await ensurePlayer(next.youtubeId, true)
-      if (!player) {
-        wantPlayingRef.current = false
-        setPlayingState(false)
-        return
-      }
-
-      try {
-        await player.play()
-        setPlayingState(true)
-        updateCoverRect()
-      } catch {
-        if (!player.playing) {
-          setPlayingState(false)
-        }
-      }
+      openSource(source)
     },
-    [createPlayerSync, ensurePlayer, setPlayingState, updateCoverRect]
+    [openSource]
   )
 
   const pause = useCallback(() => {
@@ -643,21 +523,16 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
     const player = playerRef.current
     if (!player || currentIndexRef.current == null) return
 
-    // Só pausa se estiver de fato tocando — evita 2º toque virar pause após falha de autoplay.
-    if (isPlayingRef.current) {
-      wantPlayingRef.current = false
-      clearResumeTimer()
-      player.pause()
-      setPlayingState(false)
+    // Só pausa o que tocou de fato: se o navegador bloqueou, o toque toca.
+    if (isPlayingRef.current && startedRef.current) {
+      pause()
       return
     }
 
     wantPlayingRef.current = true
-    void player.play()?.then(
-      () => setPlayingState(true),
-      () => setPlayingState(false)
-    )
-  }, [clearResumeTimer, setPlayingState])
+    setPlayingState(true)
+    void player.play()
+  }, [pause, setPlayingState])
 
   const resolveQueue = useCallback((nextAlbum: Album): PlayerQueueTrack[] => {
     const tracks = buildQueue(nextAlbum)
@@ -682,7 +557,7 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
   )
 
   const playPlaylist = useCallback(
-    async (nextAlbum: Album, playlistId: string) => {
+    (nextAlbum: Album, playlistId: string) => {
       trackSingleVideo(null)
       const meta = {
         slug: nextAlbum.slug,
@@ -703,39 +578,9 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
       setRemainingSeconds(null)
       playlistAlbumRef.current = nextAlbum
       unmatchedAlbumRef.current = nextAlbum
-      wantPlayingRef.current = true
-
-      try {
-        playerRef.current?.destroy()
-      } catch {
-        /* ignore */
-      }
-      playerRef.current = null
-      loadedVideoIdRef.current = null
-
-      // Com o Plyr já carregado não há await: preserva o gesto no mobile.
-      if (!plyrCtorRef.current) {
-        const mod = await import('plyr')
-        plyrCtorRef.current = mod.default
-        // Outro álbum pode ter sido aberto enquanto o Plyr carregava.
-        if (playlistAlbumRef.current !== nextAlbum) return
-      }
-
-      const player = createPlayerSync({ playlistId }, true)
-      if (!player) {
-        wantPlayingRef.current = false
-        setPlayingState(false)
-        return
-      }
-
-      setPlayingState(true)
-      updateCoverRect()
-      player.once('ready', () => {
-        if (!wantPlayingRef.current || playerRef.current !== player) return
-        void player.play()
-      })
+      openSource({ playlistId })
     },
-    [createPlayerSync, setPlayingState, trackSingleVideo, updateCoverRect]
+    [openSource, trackSingleVideo]
   )
 
   const playAlbumTrack = useCallback(
@@ -789,7 +634,7 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
       if (
         sameAlbum &&
         currentIndexRef.current === queueIndex &&
-        loadedVideoIdRef.current === next.youtubeId &&
+        loadedKeyRef.current === sourceKey({ videoId: next.youtubeId }) &&
         playerRef.current
       ) {
         toggle()
@@ -799,7 +644,7 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
       // index -1 fora de playlist é o vídeo único do álbum.
       trackSingleVideo(next.index < 0 ? nextAlbum : null)
       if (albumPlaylistId(nextAlbum)) unmatchedAlbumRef.current = nextAlbum
-      void playQueueIndex(queueIndex)
+      playQueueIndex(queueIndex)
     },
     [playQueueIndex, resolveQueue, seekToSeconds, toggle, trackSingleVideo]
   )
@@ -822,7 +667,7 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
       }
 
       const playlistId = albumPlaylistId(nextAlbum)
-      if (playlistId) void playPlaylist(nextAlbum, playlistId)
+      if (playlistId) playPlaylist(nextAlbum, playlistId)
     },
     [playAlbumTrack, playPlaylist, resolveQueue, toggle]
   )
@@ -837,7 +682,7 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
       setProgress(100)
       return
     }
-    void playQueueIndex(index + 1)
+    playQueueIndex(index + 1)
   }, [playQueueIndex, setPlayingState])
 
   const playNext = useCallback(() => {
@@ -869,46 +714,44 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
       seekToSeconds(previous?.start ?? 0)
       return
     }
-    void playQueueIndex(index - 1)
+    playQueueIndex(index - 1)
   }, [playQueueIndex, seekToSeconds])
 
-  /** Encerra a sessão: para o vídeo e some com o miniplayer. */
-  const close = useCallback(() => {
-    wantPlayingRef.current = false
-    clearResumeTimer()
-    try {
-      playerRef.current?.destroy()
-    } catch {
-      /* ignore */
-    }
-    playerRef.current = null
-    playerHostRef.current?.replaceChildren()
-    loadedVideoIdRef.current = null
-    playlistAlbumRef.current = null
-    albumRef.current = null
-    queueRef.current = []
-    currentIndexRef.current = null
-    trackSingleVideo(null)
-    setAlbum(null)
-    setQueue([])
-    setCurrentIndex(null)
-    setProgress(0)
-    setRemainingSeconds(null)
-    setPlayingState(false)
-  }, [clearResumeTimer, setPlayingState, trackSingleVideo])
+  /**
+   * Deixa o vídeo do álbum aberto e parado, para o primeiro toque já sair com
+   * som. Só em telas de toque: no computador o navegador não bloqueia.
+   */
+  const prepareAlbum = useCallback(
+    (nextAlbum: Album) => {
+      if (
+        currentIndexRef.current != null ||
+        !canPlayAlbum(nextAlbum) ||
+        !window.matchMedia('(pointer: coarse)').matches
+      ) {
+        return
+      }
+
+      const first = resolveQueue(nextAlbum)[0]
+      const playlistId = albumPlaylistId(nextAlbum)
+      const source: PlayerSource =
+        first && (first.index >= 0 || !playlistId)
+          ? { videoId: first.youtubeId }
+          : { playlistId }
+      if (loadedKeyRef.current === sourceKey(source)) return
+
+      void import('plyr').then((mod) => {
+        plyrCtorRef.current = mod.default
+        // Alguém já pode ter tocado algo; um player aberto serve para todos.
+        if (currentIndexRef.current != null || playerRef.current) return
+        createPlayer(source, false)
+      })
+    },
+    [createPlayer, resolveQueue]
+  )
 
   useEffect(() => {
     playNextRef.current = advanceQueue
   }, [advanceQueue])
-
-  // Mobile: YouTube pausa ao trocar capa ↔ PiP (resize do iframe). Retoma se ainda deve tocar.
-  useEffect(() => {
-    const prev = prevModeRef.current
-    prevModeRef.current = playerMode
-    if (!prev || prev === playerMode) return
-    if (!wantPlayingRef.current) return
-    resumeIfWanted(300)
-  }, [playerMode, resumeIfWanted])
 
   // Ao voltar do background / desbloquear, tenta retomar (playback em background
   // com embed YouTube no mobile não é permitido pelo SO/Chrome/Safari).
@@ -926,25 +769,9 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
       document.removeEventListener('visibilitychange', onVisibility)
       window.removeEventListener('pageshow', onPageShow)
       clearResumeTimer()
+      if (startTimerRef.current) clearTimeout(startTimerRef.current)
     }
   }, [clearResumeTimer, resumeIfWanted])
-
-  const registerPlayerHost = useCallback(
-    (element: HTMLElement | null, albumSlug?: string) => {
-      if (element) {
-        coverHostRef.current = element
-        coverSlugRef.current = albumSlug ?? null
-        setCoverSlug(albumSlug ?? null)
-      } else if (!albumSlug || coverSlugRef.current === albumSlug) {
-        coverHostRef.current = null
-        coverSlugRef.current = null
-        setCoverSlug(null)
-        setCoverRect(null)
-      }
-      updateCoverRect()
-    },
-    [updateCoverRect]
-  )
 
   const seekToPercent = useCallback((percent: number) => {
     const player = playerRef.current
@@ -993,9 +820,9 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
   // A tab bar encosta no miniplayer, e páginas ganham espaço no fim (CSS).
   useEffect(() => {
     const root = document.documentElement
-    root.toggleAttribute('data-miniplayer', isPipMode)
+    root.toggleAttribute('data-miniplayer', hasSession)
     return () => root.removeAttribute('data-miniplayer')
-  }, [isPipMode])
+  }, [hasSession])
 
   const activeSlug = hasSession ? album?.slug ?? null : null
   const coverPlay = useMemo<CoverPlayState>(
@@ -1011,15 +838,13 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
       isPlaying,
       progress,
       remainingSeconds,
-      isPipMode,
-      registerPlayerHost,
+      prepareAlbum,
       playAlbum,
       playAlbumTrack,
       toggle,
       pause,
       playNext,
       playPrev,
-      close,
       seekToPercent,
       isTrackActive,
       isAlbumActive,
@@ -1034,15 +859,13 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
       isPlaying,
       progress,
       remainingSeconds,
-      isPipMode,
-      registerPlayerHost,
+      prepareAlbum,
       playAlbum,
       playAlbumTrack,
       toggle,
       pause,
       playNext,
       playPrev,
-      close,
       seekToPercent,
       isTrackActive,
       isAlbumActive,
@@ -1065,32 +888,22 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
     chapterPosition < chapters.length - 1 ||
     (currentIndex ?? 0) < queue.length - 1
 
+  // Esquerda volta e direita avança.
+  const { offset, handlers } = useSwipe({ onLeft: playPrev, onRight: playNext })
+
   return (
     <PlayerContext.Provider value={value}>
       <S.PlayerChromeReset />
       <CoverPlayContext.Provider value={coverPlay}>
         {children}
       </CoverPlayContext.Provider>
-      <S.PlayerShell
-        $visible={hasSession}
-        $mode={playerMode}
-        $top={coverRect?.top ?? 0}
-        $left={coverRect?.left ?? 0}
-        $width={coverRect?.width ?? 0}
-        $height={coverRect?.height ?? 0}
-        aria-hidden={!hasSession}
-      >
-        <S.PlayerVideo $mode={playerMode} className="album-persistent-player">
+      <S.PlayerShell $visible={hasSession} inert={!hasSession} {...handlers}>
+        <S.PlayerVideo className="album-persistent-player">
           <div
-            ref={(node) => {
-              playerHostRef.current = node
-              if (node && loadedVideoIdRef.current) {
-                node.dataset.youtubeId = loadedVideoIdRef.current
-              }
-            }}
+            ref={playerHostRef}
             style={{ width: '100%', height: '100%', position: 'relative' }}
           />
-          {isPipMode && album?.cover ? (
+          {album?.cover ? (
             <Image
               src={album.cover}
               alt=""
@@ -1100,11 +913,12 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
             />
           ) : null}
         </S.PlayerVideo>
-        {isPipMode ? (
+        {hasSession ? (
           <>
             <S.MiniText
               href={`/album/${album?.slug ?? ''}`}
               title={t.player.backToAlbum}
+              style={{ transform: `translateX(${offset}px)` }}
             >
               <strong>{trackName}</strong>
               <span>
@@ -1142,13 +956,6 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
                 onClick={playNext}
               >
                 <PlaySkipForward size={18} />
-              </S.MiniButton>
-              <S.MiniButton
-                type="button"
-                aria-label={t.player.close}
-                onClick={close}
-              >
-                <Close size={20} />
               </S.MiniButton>
             </S.MiniControls>
             <S.MiniProgress aria-hidden="true">

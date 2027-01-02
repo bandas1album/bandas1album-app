@@ -81,11 +81,7 @@ export default function AlbumTemplate(data: Album) {
         {data.id != null && (
           <AlbumUserActions id={data.id} albumSlug={data.slug} />
         )}
-        <AlbumCover
-          image={data?.cover}
-          title={data?.title}
-          albumSlug={data.slug}
-        />
+        <AlbumCover image={data?.cover} title={data?.title} />
         <article>
           <AlbumInfo
             album={data}

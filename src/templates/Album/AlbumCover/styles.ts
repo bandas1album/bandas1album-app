@@ -1,9 +1,6 @@
 import { styled } from 'styled-components'
 
-export const CoverFrame = styled.figure<{
-  $bg: string
-  $playerActive: boolean
-}>`
+export const CoverFrame = styled.figure<{ $bg: string }>`
   position: relative;
   display: flex;
   align-items: center;
@@ -40,33 +37,12 @@ export const CoverFrame = styled.figure<{
     display: block;
     background-color: rgba(0, 0, 0, 0.25);
     pointer-events: none;
-    opacity: ${({ $playerActive }) => ($playerActive ? 0 : 1)};
-    transition: opacity 0.2s ease;
   }
 `
 
-export const CoverImageWrap = styled.div<{ $hidden: boolean }>`
+export const CoverImageWrap = styled.div`
   position: absolute;
   inset: 0;
   z-index: 2;
-  opacity: ${({ $hidden }) => ($hidden ? 0 : 1)};
-  transition: opacity 0.2s ease;
   pointer-events: none;
-`
-
-export const PlayerSlot = styled.div<{ $active: boolean }>`
-  position: absolute;
-  inset: 0;
-  z-index: ${({ $active }) => ($active ? 3 : 0)};
-  width: 100%;
-  height: 100%;
-  opacity: ${({ $active }) => ($active ? 1 : 0)};
-  pointer-events: none;
-  transition: opacity 0.2s ease;
-
-  iframe {
-    width: 100% !important;
-    height: 100% !important;
-    border: 0;
-  }
 `

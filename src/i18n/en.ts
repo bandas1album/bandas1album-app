@@ -139,7 +139,6 @@ export const en: Messages = {
     next: 'Next track',
     play: 'Play',
     pause: 'Pause',
-    close: 'Close player',
     nowPlaying: 'Now playing'
   },
   tabs: {
@@ -271,7 +270,7 @@ export const en: Messages = {
     thirdParty:
       'These services may use their own cookies and follow their own policies:',
     thirdPartyList: [
-      'YouTube, when you play a song.',
+      'YouTube, when you play a song or, on a phone, open an album page (no cookies until you press play).',
       'Spotify, on pages that have a podcast review.'
     ],
     affiliate:

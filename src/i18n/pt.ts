@@ -149,7 +149,6 @@ export const pt = {
     next: 'Próxima faixa',
     play: 'Tocar',
     pause: 'Pausar',
-    close: 'Fechar player',
     nowPlaying: 'Tocando'
   },
   tabs: {
@@ -286,7 +285,7 @@ export const pt = {
     thirdParty:
       'Estes serviços podem usar cookies próprios e seguem suas próprias políticas:',
     thirdPartyList: [
-      'YouTube, quando você toca uma música.',
+      'YouTube, quando você toca uma música ou, no celular, abre a página de um álbum (sem cookies até você tocar).',
       'Spotify, nas páginas que têm review em podcast.'
     ],
     affiliate:

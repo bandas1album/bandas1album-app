@@ -128,7 +128,6 @@ export const es: Messages = {
     next: 'Canción siguiente',
     play: 'Reproducir',
     pause: 'Pausar',
-    close: 'Cerrar reproductor',
     nowPlaying: 'Reproduciendo'
   },
   tabs: {
@@ -265,7 +264,7 @@ export const es: Messages = {
     thirdParty:
       'Estos servicios pueden usar sus propias cookies y siguen sus propias políticas:',
     thirdPartyList: [
-      'YouTube, cuando reproduces una canción.',
+      'YouTube, cuando reproduces una canción o, en el móvil, abres la página de un álbum (sin cookies hasta que la reproduces).',
       'Spotify, en las páginas que tienen una reseña en pódcast.'
     ],
     affiliate:

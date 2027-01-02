@@ -49,84 +49,58 @@ export const PlayerChromeReset = createGlobalStyle`
   }
 `
 
-type PlayerShellProps = {
-  $visible: boolean
-  $mode: 'pip' | 'cover'
-  $top: number
-  $left: number
-  $width: number
-  $height: number
-}
-
-/*
- * "cover": o vídeo fica sobre a capa, na página do álbum.
- * "pip": faixa encaixada no topo da tab bar, atrás do logo (z-index menor).
- */
-export const PlayerShell = styled.div.attrs<PlayerShellProps>(
-  ({ $mode, $top, $left, $width, $height }) => ({
-    style:
-      $mode === 'cover'
-        ? { top: $top, left: $left, width: $width, height: $height }
-        : undefined
-  })
-)<PlayerShellProps>`
+/** Faixa encaixada no topo da tab bar, atrás do logo (z-index menor). */
+export const PlayerShell = styled.div<{ $visible: boolean }>`
   position: fixed;
-  z-index: 1;
+  bottom: calc(96px + var(--keyboard-offset, 0px));
+  left: 0;
+  right: 0;
+  z-index: 4;
+  display: flex;
+  align-items: flex-start;
   overflow: hidden;
-  opacity: ${({ $visible }) => ($visible ? 1 : 0)};
-  pointer-events: none;
+  width: calc(100% - 32px);
+  max-width: 768px;
+  height: 104px;
+  margin: 0 auto;
+  padding: 8px;
+  border-radius: 16px 16px 0 0;
+  background: var(--color-primary-900);
+  color: var(--color-light);
   transition: opacity 0.2s ease;
+  /* O gesto horizontal troca de faixa; o vertical continua rolando a página. */
+  touch-action: pan-y;
 
-  ${({ $mode, $visible }) =>
-    $mode === 'pip' &&
+  /* Nunca display: none — o vídeo precisa carregar antes do primeiro toque. */
+  ${({ $visible }) =>
+    !$visible &&
     css`
-      bottom: calc(96px + var(--keyboard-offset, 0px));
-      left: 0;
-      right: 0;
-      z-index: 4;
-      display: ${$visible ? 'flex' : 'none'};
-      align-items: flex-start;
-      width: calc(100% - 32px);
-      max-width: 768px;
-      height: 104px;
-      margin: 0 auto;
-      padding: 8px;
-      border-radius: 16px 16px 0 0;
-      background: var(--color-primary-900);
-      color: var(--color-light);
-      pointer-events: auto;
-
-      /* A busca e o menu abrem no mesmo lugar; a música continua. */
-      html[data-tab-open] & {
-        opacity: 0;
-        pointer-events: none;
-      }
-
-      @media (min-width: 720px) {
-        align-items: center;
-        height: 64px;
-        padding: 8px 16px 8px 8px;
-      }
+      z-index: -1;
+      opacity: 0;
+      pointer-events: none;
     `}
+
+  /* A busca e o menu abrem no mesmo lugar; a música continua. */
+  html[data-tab-open] & {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  @media (min-width: 720px) {
+    align-items: center;
+    height: 64px;
+    padding: 8px 16px 8px 8px;
+  }
 `
 
-export const PlayerVideo = styled.div<{ $mode: 'pip' | 'cover' }>`
+export const PlayerVideo = styled.div`
   position: relative;
   flex: none;
   overflow: hidden;
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
   background: #000;
-
-  ${({ $mode }) =>
-    $mode === 'pip'
-      ? css`
-          width: 48px;
-          height: 48px;
-          border-radius: 8px;
-        `
-      : css`
-          width: 100%;
-          height: 100%;
-        `}
 `
 
 export const MiniText = styled(Link)`
@@ -135,6 +109,7 @@ export const MiniText = styled(Link)`
   padding: 4px 12px;
   color: var(--color-light);
   text-decoration: none;
+  transition: transform 0.15s ease-out;
 
   strong,
   > span {

@@ -35,7 +35,7 @@ import type {
   AlbumGenre,
   AlbumLinks
 } from '@/api/types/Album'
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { canPlayAlbum, usePlayer } from '@/contexts/PlayerContext'
 
 type AlbumInfoProps = {
@@ -73,7 +73,22 @@ export default function AlbumInfo({
   social
 }: AlbumInfoProps) {
   const t = useMessages()
-  const { playAlbum, isAlbumActive, isPlaying } = usePlayer()
+  const { playAlbum, prepareAlbum, isAlbumActive, isPlaying } = usePlayer()
+
+  // Depois que a página termina de carregar, para não disputar com a capa.
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>
+    const prepare = () => {
+      timer = setTimeout(() => prepareAlbum(album), 300)
+    }
+    if (document.readyState === 'complete') prepare()
+    else window.addEventListener('load', prepare, { once: true })
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('load', prepare)
+    }
+  }, [album, prepareAlbum])
+
   const canPlay = canPlayAlbum(album)
   const showPause = canPlay && isAlbumActive(album.slug) && isPlaying
 
