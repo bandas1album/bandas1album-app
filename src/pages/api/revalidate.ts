@@ -79,23 +79,33 @@ export default async function handler(
   const revalidated: string[] = []
   let failed: { path: string; error: string }[] = []
   // O WordPress manda o caminho sem idioma: vale para todas as versões.
-  let pending = LOCALES.flatMap((locale) =>
-    Array.from(paths, (path) => localizedPath(path, locale))
+  let pending = Array.from(paths).flatMap((path) =>
+    LOCALES.map((locale) => localizedPath(path, locale))
   )
 
   // Quem falha volta para o fim da fila: o WordPress não lê esta resposta, então
   // sem nova tentativa a página ficaria antiga até o ISR expirar.
   for (let attempt = 0; pending.length > 0; attempt++) {
     failed = []
-    for (const path of pending) {
-      try {
-        await res.revalidate(path)
-        revalidated.push(path)
-      } catch (e) {
-        const error = e instanceof Error ? e.message : 'Revalidate failed'
+    // Uma página por vez, com todos os idiomas dela juntos: cabe no tempo
+    // limite da função sem sobrecarregar o WordPress.
+    for (let i = 0; i < pending.length; i += LOCALES.length) {
+      const batch = pending.slice(i, i + LOCALES.length)
+      const results = await Promise.allSettled(
+        batch.map((path) => res.revalidate(path))
+      )
+      results.forEach((result, index) => {
+        const path = batch[index]
+        if (result.status === 'fulfilled') {
+          revalidated.push(path)
+          return
+        }
+        const { reason } = result
+        const error =
+          reason instanceof Error ? reason.message : 'Revalidate failed'
         failed.push({ path, error })
         console.error(`[revalidate] tentativa ${attempt + 1}: ${path}`, error)
-      }
+      })
     }
 
     pending = failed.map(({ path }) => path)

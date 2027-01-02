@@ -65,9 +65,7 @@ export const pt = {
   },
   header: {
     openNumbers: 'Ver números',
-    closeNumbers: 'Fechar números',
-    spotifyPlaylist: 'Playlist no Spotify',
-    youtubePlaylist: 'Playlist no YouTube'
+    closeNumbers: 'Fechar números'
   },
   insights: {
     error: 'Não deu para carregar agora.',

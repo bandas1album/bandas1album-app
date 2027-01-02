@@ -76,7 +76,6 @@ export default function CategoryTemplate({
     : initialSeo?.title ?? t.siteName
 
   const pageDescription = getCategorySeoDescription(meta)
-  const playlists = meta?.context?.playlists
   const personImage = meta?.context?.image || null
   const canonicalUrl = pageUrl(path, locale)
   const listName = meta?.context?.title
@@ -148,7 +147,6 @@ export default function CategoryTemplate({
             <PageHeader
               key={path}
               insights={insightsScope}
-              playlists={playlists}
               image={personImage}
               imageAlt={meta.context.title}
             >

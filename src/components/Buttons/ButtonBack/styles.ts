@@ -5,8 +5,8 @@ export const Back = styled(Button)`
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
   background-color: var(--color-primary-500);
   color: var(--color-light);
   border-radius: 50%;

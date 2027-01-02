@@ -80,9 +80,7 @@ export const en: Messages = {
   },
   header: {
     openNumbers: 'Show numbers',
-    closeNumbers: 'Hide numbers',
-    spotifyPlaylist: 'Playlist on Spotify',
-    youtubePlaylist: 'Playlist on YouTube'
+    closeNumbers: 'Hide numbers'
   },
   insights: {
     error: 'This could not be loaded right now.',

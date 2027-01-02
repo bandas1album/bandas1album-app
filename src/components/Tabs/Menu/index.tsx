@@ -17,7 +17,6 @@ import {
   PersonCircle,
   Shuffle
 } from '@styled-icons/ionicons-outline'
-import LanguageSwitch from './LanguageSwitch'
 import Explore from './Explore'
 import { CardMenu } from '@/components/CardMenu'
 import { useGetMenu } from '@/api/Menu/GetMenu'
@@ -179,7 +178,6 @@ export default function TabsMenu({ opened, onClose }: TabsMenuProps) {
       </MenuSocial>
 
       <MenuFooter>
-        <LanguageSwitch />
         <Link href="/about/privacy">{t.common.privacy}</Link>
         <strong>
           {t.siteName} © 2021-{year}

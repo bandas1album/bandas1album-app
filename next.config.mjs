@@ -13,9 +13,9 @@ const nextConfig = {
   reactStrictMode: true,
   // Impede o `next dev` de criar um AGENTS.md na raiz do projeto.
   agentRules: false,
-  // Inglês sem prefixo; português em /pt. Mesma lista de src/i18n/locales.ts.
+  // Inglês sem prefixo; os outros em /pt e /es. Mesma lista de src/i18n/locales.ts.
   i18n: {
-    locales: ['en', 'pt'],
+    locales: ['en', 'pt', 'es'],
     defaultLocale: 'en',
     localeDetection: false
   },

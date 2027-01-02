@@ -3,7 +3,7 @@
  * Idioma novo: um arquivo de textos aqui ao lado, esta lista, a do
  * next.config.mjs, um manifest.<idioma>.json e os textos na API.
  */
-export const LOCALES = ['en', 'pt'] as const
+export const LOCALES = ['en', 'pt', 'es'] as const
 export type Locale = (typeof LOCALES)[number]
 export const DEFAULT_LOCALE: Locale = 'en'
 

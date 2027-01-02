@@ -8,28 +8,22 @@ import {
   HeaderImage,
   HeaderPanel,
   HeaderTitle,
-  HeaderToggle,
-  PlaylistLink,
-  Playlists
+  HeaderToggle
 } from './styles'
-import { ListingPagePlaylists } from '@/api/Albums/GetAlbums/types'
-import { Spotify, Youtube } from '@styled-icons/fa-brands'
-import { safeExternalUrl } from '@/utils/safeExternalUrl'
 import { gaEvent } from '@/lib/gtag'
 import type { InsightsScope } from '@/api/Insights/GetInsights'
+import LanguageSwitch from './LanguageSwitch'
 import Insights from './Insights'
 
 export default function PageHeader({
   children,
   hideBack,
-  playlists,
   image,
   imageAlt,
   insights
 }: {
   children: React.ReactNode
   hideBack?: boolean
-  playlists?: ListingPagePlaylists
   image?: string | null
   imageAlt?: string
   /** Página com números do acervo: o título abre um painel com eles. */
@@ -38,8 +32,6 @@ export default function PageHeader({
   const t = useMessages()
   const panelId = useId()
   const [opened, setOpened] = useState(false)
-  const spotify = safeExternalUrl(playlists?.spotify)
-  const youtube = safeExternalUrl(playlists?.youtube)
 
   const title = (
     <>
@@ -74,29 +66,7 @@ export default function PageHeader({
           title
         )}
       </HeaderTitle>
-      <Playlists aria-label="Playlists">
-        <PlaylistLink
-          href={
-            spotify ||
-            'https://open.spotify.com/playlist/5kJipc06T3cpu4nHSyt3J3?si=16a5d3ec3c13436a'
-          }
-          target="_blank"
-          rel="noopener noreferrer"
-          title={t.header.spotifyPlaylist}
-        >
-          <Spotify />
-        </PlaylistLink>
-        {youtube ? (
-          <PlaylistLink
-            href={youtube}
-            target="_blank"
-            rel="noopener noreferrer"
-            title={t.header.youtubePlaylist}
-          >
-            <Youtube />
-          </PlaylistLink>
-        ) : null}
-      </Playlists>
+      <LanguageSwitch />
     </Header>
   )
 

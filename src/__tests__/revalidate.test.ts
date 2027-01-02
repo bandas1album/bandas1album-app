@@ -1,5 +1,11 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
+import { LOCALES, localizedPath } from '@/i18n'
 import handler from '@/pages/api/revalidate'
+
+const inAllLocales = (path: string) =>
+  LOCALES.map((locale) => localizedPath(path, locale))
+const ALBUM = inAllLocales('/album/quill')
+const HOME = inAllLocales('/')
 
 function run(revalidate: jest.Mock) {
   const req = {
@@ -40,39 +46,32 @@ describe('POST /api/revalidate', () => {
     await done
 
     expect(revalidate.mock.calls.map(([p]) => p)).toEqual([
-      '/album/quill',
-      '/',
-      '/pt/album/quill',
-      '/pt',
+      ...ALBUM,
+      ...HOME,
       '/album/quill'
     ])
     expect(log).toHaveBeenCalledTimes(1)
     expect(res.status).toHaveBeenCalledWith(200)
     expect(res.json).toHaveBeenCalledWith({
       ok: true,
-      revalidated: ['/', '/pt/album/quill', '/pt', '/album/quill'],
+      revalidated: [...ALBUM.slice(1), ...HOME, '/album/quill'],
       failed: undefined
     })
   })
 
   it('gives up after three attempts and reports the failure', async () => {
     const revalidate = jest.fn((path: string) =>
-      path === '/' || path === '/pt'
-        ? Promise.resolve()
-        : Promise.reject(new Error('503'))
+      HOME.includes(path) ? Promise.resolve() : Promise.reject(new Error('503'))
     )
     const { res, done } = run(revalidate)
     await jest.runAllTimersAsync()
     await done
 
-    expect(revalidate).toHaveBeenCalledTimes(8)
+    expect(revalidate).toHaveBeenCalledTimes(HOME.length + 3 * ALBUM.length)
     expect(res.json).toHaveBeenCalledWith({
       ok: true,
-      revalidated: ['/', '/pt'],
-      failed: [
-        { path: '/album/quill', error: '503' },
-        { path: '/pt/album/quill', error: '503' }
-      ]
+      revalidated: HOME,
+      failed: ALBUM.map((path) => ({ path, error: '503' }))
     })
   })
 })
