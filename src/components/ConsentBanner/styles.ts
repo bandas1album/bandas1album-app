@@ -21,6 +21,10 @@ export const Banner = styled.section`
   box-shadow: 0 8px 16px rgba(0, 0, 0, 0.25);
   color: var(--color-light);
 
+  html[data-miniplayer] & {
+    bottom: 216px;
+  }
+
   p {
     flex: 1 1 280px;
     margin: 0;

@@ -8,8 +8,14 @@ import {
   useRef,
   useState
 } from 'react'
-import { Pause, Play } from '@styled-icons/ionicons-solid'
-import { Open } from '@styled-icons/ionicons-outline'
+import Image from 'next/image'
+import {
+  Close,
+  Pause,
+  Play,
+  PlaySkipBack,
+  PlaySkipForward
+} from '@styled-icons/ionicons-solid'
 import type { Album } from '@/api/types/Album'
 import type { PlayerAlbumMeta, PlayerQueueTrack, PlayerState } from './types'
 import {
@@ -17,6 +23,13 @@ import {
   extractYouTubePlaylistId,
   resolveTrackYouTubeId
 } from '@/utils/youtube'
+import {
+  buildChapters,
+  findChapter,
+  matchesTrackDuration,
+  type Chapter
+} from '@/utils/chapters'
+import { decodeBrokenUnicode } from '@/utils/decodeUnicode'
 import type Plyr from 'plyr'
 import 'plyr/dist/plyr.css'
 import * as S from './styles'
@@ -112,6 +125,10 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
   const [isPlaying, setIsPlaying] = useState(false)
   const [progress, setProgress] = useState(0)
   const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null)
+  const [elapsedSeconds, setElapsedSeconds] = useState(0)
+  /** Faixas do vídeo único, pela minutagem. Vazio quando não se aplica. */
+  const [chapters, setChapters] = useState<Chapter[]>([])
+  const [chapterPosition, setChapterPosition] = useState(-1)
   const [coverRect, setCoverRect] = useState<CoverRect | null>(null)
   const [coverSlug, setCoverSlug] = useState<string | null>(null)
 
@@ -137,6 +154,13 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
   const playlistAlbumRef = useRef<Album | null>(null)
   /** Filas descobertas ao abrir as playlists, por slug. */
   const playlistQueuesRef = useRef(new Map<string, PlayerQueueTrack[]>())
+
+  /** Álbum tocando em um vídeo só, candidato a ser dividido em faixas. */
+  const singleVideoAlbumRef = useRef<Album | null>(null)
+  /** Álbum aberto pela playlist, para conferir cada vídeo com sua faixa. */
+  const unmatchedAlbumRef = useRef<Album | null>(null)
+  const chaptersRef = useRef<Chapter[]>([])
+  const chaptersDurationRef = useRef(0)
 
   const hasSession = currentIndex != null
   const isCoverMode = Boolean(
@@ -189,8 +213,78 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
     const duration = player.duration
     if (!duration || Number.isNaN(duration)) return
     const current = player.currentTime
-    setProgress(Math.min(100, Math.max(0, (current / duration) * 100)))
-    setRemainingSeconds(Math.max(0, duration - current))
+
+    // A duração do vídeo só chega depois de carregar (e pode mudar num anúncio).
+    if (
+      singleVideoAlbumRef.current &&
+      Math.abs(chaptersDurationRef.current - duration) > 1
+    ) {
+      chaptersDurationRef.current = duration
+      chaptersRef.current = buildChapters(
+        singleVideoAlbumRef.current.tracklist,
+        duration
+      )
+      setChapters(chaptersRef.current)
+    }
+
+    const unmatched = unmatchedAlbumRef.current
+    const queueIndex = currentIndexRef.current ?? -1
+    const item = queueRef.current[queueIndex]
+    const track = unmatched?.tracklist?.[queueIndex]
+    if (
+      unmatched &&
+      track &&
+      item?.youtubeId &&
+      item.index < 0 &&
+      matchesTrackDuration(unmatched.tracklist, queueIndex, duration)
+    ) {
+      const nextQueue = queueRef.current.map((entry, index) =>
+        index === queueIndex
+          ? {
+              ...entry,
+              name: track.name,
+              duration: track.duration,
+              index: queueIndex
+            }
+          : entry
+      )
+      playlistQueuesRef.current.set(unmatched.slug, nextQueue)
+      queueRef.current = nextQueue
+      setQueue(nextQueue)
+    }
+
+    const position = findChapter(chaptersRef.current, current)
+    const chapter = chaptersRef.current[position]
+    const start = chapter?.start ?? 0
+    const end = chapter?.end ?? duration
+    setChapterPosition(position)
+    setProgress(
+      Math.min(100, Math.max(0, ((current - start) / (end - start)) * 100))
+    )
+    setElapsedSeconds(Math.max(0, current - start))
+    setRemainingSeconds(Math.max(0, end - current))
+  }, [])
+
+  /** Define (ou limpa) o álbum cujo vídeo único será dividido em faixas. */
+  const trackSingleVideo = useCallback((nextAlbum: Album | null) => {
+    singleVideoAlbumRef.current = nextAlbum
+    unmatchedAlbumRef.current = null
+    chaptersRef.current = []
+    chaptersDurationRef.current = 0
+    setChapters([])
+    setChapterPosition(-1)
+    setElapsedSeconds(0)
+  }, [])
+
+  const seekToSeconds = useCallback((seconds: number) => {
+    const player = playerRef.current
+    if (!player) return
+    player.currentTime = seconds
+    const position = findChapter(chaptersRef.current, seconds)
+    setChapterPosition(position)
+    setProgress(0)
+    setElapsedSeconds(0)
+    setRemainingSeconds(null)
   }, [])
 
   const updateCoverRect = useCallback(() => {
@@ -454,6 +548,7 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
       currentIndexRef.current = queueIndex
       setCurrentIndex(queueIndex)
       setProgress(0)
+      setElapsedSeconds(0)
       setRemainingSeconds(null)
       wantPlayingRef.current = true
 
@@ -564,12 +659,15 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
 
   const isTrackPlayable = useCallback(
     (nextAlbum: Album, trackIndex: number) =>
+      (album?.slug === nextAlbum.slug &&
+        chapters.some((chapter) => chapter.index === trackIndex)) ||
       resolveQueue(nextAlbum).some((track) => track.index === trackIndex),
-    [resolveQueue]
+    [album?.slug, chapters, resolveQueue]
   )
 
   const playPlaylist = useCallback(
     async (nextAlbum: Album, playlistId: string) => {
+      trackSingleVideo(null)
       const meta = {
         slug: nextAlbum.slug,
         title: nextAlbum.title,
@@ -588,6 +686,7 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
       setProgress(0)
       setRemainingSeconds(null)
       playlistAlbumRef.current = nextAlbum
+      unmatchedAlbumRef.current = nextAlbum
       wantPlayingRef.current = true
 
       try {
@@ -620,11 +719,30 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
         void player.play()
       })
     },
-    [createPlayerSync, setPlayingState, updateCoverRect]
+    [createPlayerSync, setPlayingState, trackSingleVideo, updateCoverRect]
   )
 
   const playAlbumTrack = useCallback(
     (nextAlbum: Album, trackIndex: number) => {
+      // Vídeo único já aberto: a faixa é um ponto dele, basta pular até lá.
+      const chapter =
+        albumRef.current?.slug === nextAlbum.slug
+          ? chaptersRef.current.find((item) => item.index === trackIndex)
+          : undefined
+      const openPlayer = playerRef.current
+      if (chapter && openPlayer) {
+        const active =
+          chaptersRef.current[
+            findChapter(chaptersRef.current, openPlayer.currentTime)
+          ]
+        if (active?.index !== trackIndex) {
+          seekToSeconds(chapter.start)
+          if (isPlayingRef.current) return
+        }
+        toggle()
+        return
+      }
+
       const nextQueue = resolveQueue(nextAlbum)
       const queueIndex = nextQueue.findIndex(
         (track) => track.index === trackIndex
@@ -662,9 +780,12 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
         return
       }
 
+      // index -1 fora de playlist é o vídeo único do álbum.
+      trackSingleVideo(next.index < 0 ? nextAlbum : null)
+      if (albumPlaylistId(nextAlbum)) unmatchedAlbumRef.current = nextAlbum
       void playQueueIndex(queueIndex)
     },
-    [playQueueIndex, resolveQueue, toggle]
+    [playQueueIndex, resolveQueue, seekToSeconds, toggle, trackSingleVideo]
   )
 
   const playAlbum = useCallback(
@@ -690,10 +811,12 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
     [playAlbumTrack, playPlaylist, resolveQueue, toggle]
   )
 
-  const playNext = useCallback(() => {
+  /** Próximo vídeo da fila (também quando o atual termina). */
+  const advanceQueue = useCallback(() => {
     const index = currentIndexRef.current
     if (index == null) return
     if (index >= queueRef.current.length - 1) {
+      wantPlayingRef.current = false
       setPlayingState(false)
       setProgress(100)
       return
@@ -701,20 +824,66 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
     void playQueueIndex(index + 1)
   }, [playQueueIndex, setPlayingState])
 
+  const playNext = useCallback(() => {
+    const time = playerRef.current?.currentTime ?? 0
+    const next = chaptersRef.current[findChapter(chaptersRef.current, time) + 1]
+    if (next) {
+      seekToSeconds(next.start)
+      return
+    }
+    // Na última faixa não há para onde ir: deixa tocar até o fim.
+    if ((currentIndexRef.current ?? 0) >= queueRef.current.length - 1) return
+    advanceQueue()
+  }, [advanceQueue, seekToSeconds])
+
   const playPrev = useCallback(() => {
     const index = currentIndexRef.current
     if (index == null) return
-    if (index <= 0) {
-      if (playerRef.current) playerRef.current.currentTime = 0
-      setProgress(0)
+    const time = playerRef.current?.currentTime ?? 0
+    const position = findChapter(chaptersRef.current, time)
+    const start = chaptersRef.current[position]?.start ?? 0
+
+    // Como em todo player: depois de 3s, "anterior" volta ao começo da faixa.
+    if (time - start > 3) {
+      seekToSeconds(start)
+      return
+    }
+    const previous = chaptersRef.current[position - 1]
+    if (previous || index <= 0) {
+      seekToSeconds(previous?.start ?? 0)
       return
     }
     void playQueueIndex(index - 1)
-  }, [playQueueIndex])
+  }, [playQueueIndex, seekToSeconds])
+
+  /** Encerra a sessão: para o vídeo e some com o miniplayer. */
+  const close = useCallback(() => {
+    wantPlayingRef.current = false
+    clearResumeTimer()
+    try {
+      playerRef.current?.destroy()
+    } catch {
+      /* ignore */
+    }
+    playerRef.current = null
+    playerHostRef.current?.replaceChildren()
+    loadedVideoIdRef.current = null
+    playlistAlbumRef.current = null
+    albumRef.current = null
+    queueRef.current = []
+    currentIndexRef.current = null
+    trackSingleVideo(null)
+    setAlbum(null)
+    setQueue([])
+    setCurrentIndex(null)
+    setProgress(0)
+    setRemainingSeconds(null)
+    setPlayingState(false)
+  }, [clearResumeTimer, setPlayingState, trackSingleVideo])
 
   useEffect(() => {
-    playNextRef.current = playNext
-  }, [playNext])
+    playNextRef.current = advanceQueue
+  }, [advanceQueue])
 
   // Mobile: YouTube pausa ao trocar capa ↔ PiP (resize do iframe). Retoma se ainda deve tocar.
   useEffect(() => {
@@ -765,18 +934,22 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
     const player = playerRef.current
     if (!player?.duration) return
     const next = Math.min(100, Math.max(0, percent))
-    player.currentTime = (next / 100) * player.duration
+    const chapter =
+      chaptersRef.current[findChapter(chaptersRef.current, player.currentTime)]
+    const start = chapter?.start ?? 0
+    const end = chapter?.end ?? player.duration
+    player.currentTime = start + (next / 100) * (end - start)
     setProgress(next)
   }, [])
 
   const isTrackActive = useCallback(
     (albumSlug: string, trackIndex: number) => {
       if (!album || currentIndex == null) return false
-      return (
-        album.slug === albumSlug && queue[currentIndex]?.index === trackIndex
-      )
+      const activeIndex =
+        chapters[chapterPosition]?.index ?? queue[currentIndex]?.index
+      return album.slug === albumSlug && activeIndex === trackIndex
     },
-    [album, currentIndex, queue]
+    [album, chapterPosition, chapters, currentIndex, queue]
   )
 
   const isAlbumActive = useCallback(
@@ -801,6 +974,13 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
     [isTrackActive, remainingSeconds]
   )
 
+  // A tab bar encosta no miniplayer, e páginas ganham espaço no fim (CSS).
+  useEffect(() => {
+    const root = document.documentElement
+    root.toggleAttribute('data-miniplayer', isPipMode)
+    return () => root.removeAttribute('data-miniplayer')
+  }, [isPipMode])
+
   const value = useMemo<PlayerState>(
     () => ({
       album,
@@ -817,6 +997,7 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
       pause,
       playNext,
       playPrev,
+      close,
       seekToPercent,
       isTrackActive,
       isAlbumActive,
@@ -839,6 +1020,7 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
       pause,
       playNext,
       playPrev,
+      close,
       seekToPercent,
       isTrackActive,
       isAlbumActive,
@@ -849,6 +1031,16 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
   )
 
   const currentTrack = currentIndex != null ? queue[currentIndex] ?? null : null
+  const trackName = decodeBrokenUnicode(
+    chapters[chapterPosition]?.name ||
+      currentTrack?.name ||
+      album?.title ||
+      'Tocando'
+  )
+  const artistName = album?.artist || album?.title || ''
+  const hasNext =
+    chapterPosition < chapters.length - 1 ||
+    (currentIndex ?? 0) < queue.length - 1
 
   return (
     <PlayerContext.Provider value={value}>
@@ -863,11 +1055,6 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
         $height={coverRect?.height ?? 0}
         aria-hidden={!hasSession}
       >
-        {isPipMode && album?.slug ? (
-          <S.PipBack href={`/album/${album.slug}`}>
-            Voltar ao álbum <Open size={16} />
-          </S.PipBack>
-        ) : null}
         <S.PlayerVideo $mode={playerMode} className="album-persistent-player">
           <div
             ref={(node) => {
@@ -878,21 +1065,71 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
             }}
             style={{ width: '100%', height: '100%', position: 'relative' }}
           />
+          {isPipMode && album?.cover ? (
+            <Image
+              src={album.cover}
+              alt=""
+              fill
+              sizes="48px"
+              style={{ objectFit: 'cover' }}
+            />
+          ) : null}
         </S.PlayerVideo>
         {isPipMode ? (
-          <S.PipMeta>
-            <S.PipText>
-              <strong>{currentTrack?.name || album?.title || 'Tocando'}</strong>
-              <span>{album?.artist || album?.title || ''}</span>
-            </S.PipText>
-            <S.PipToggle
-              type="button"
-              aria-label={isPlaying ? 'Pausar' : 'Tocar'}
-              onClick={toggle}
+          <>
+            <S.MiniText
+              href={`/album/${album?.slug ?? ''}`}
+              title="Voltar ao álbum"
             >
-              {isPlaying ? <Pause size={14} /> : <Play size={14} />}
-            </S.PipToggle>
-          </S.PipMeta>
+              <strong>{trackName}</strong>
+              <span>
+                {artistName}
+                {remainingSeconds != null ? (
+                  <S.MiniClock>
+                    {formatPlayerClock(elapsedSeconds)} /{' '}
+                    {formatPlayerClock(elapsedSeconds + remainingSeconds)}
+                  </S.MiniClock>
+                ) : null}
+              </span>
+            </S.MiniText>
+            <S.MiniControls>
+              <S.MiniButton
+                type="button"
+                aria-label="Faixa anterior"
+                $wideOnly
+                onClick={playPrev}
+              >
+                <PlaySkipBack size={18} />
+              </S.MiniButton>
+              <S.MiniButton
+                type="button"
+                aria-label={isPlaying ? 'Pausar' : 'Tocar'}
+                $main
+                onClick={toggle}
+              >
+                {isPlaying ? <Pause size={18} /> : <Play size={18} />}
+              </S.MiniButton>
+              <S.MiniButton
+                type="button"
+                aria-label="Próxima faixa"
+                $wideOnly
+                disabled={!hasNext}
+                onClick={playNext}
+              >
+                <PlaySkipForward size={18} />
+              </S.MiniButton>
+              <S.MiniButton
+                type="button"
+                aria-label="Fechar player"
+                onClick={close}
+              >
+                <Close size={20} />
+              </S.MiniButton>
+            </S.MiniControls>
+            <S.MiniProgress aria-hidden="true">
+              <span style={{ transform: `scaleX(${progress / 100})` }} />
+            </S.MiniProgress>
+          </>
         ) : null}
       </S.PlayerShell>
     </PlayerContext.Provider>

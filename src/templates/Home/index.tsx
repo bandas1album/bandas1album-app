@@ -106,7 +106,9 @@ export default function HomeTemplate({ initialPage }: HomeTemplateProps) {
         }}
       />
       <>
-        <PageHeader hideBack={true}>Bandas 1 Álbum</PageHeader>
+        <PageHeader hideBack={true} insights={{}}>
+          Bandas 1 Álbum
+        </PageHeader>
         <ListAlbums
           albums={albums}
           hasNextPage={hasNextPage}

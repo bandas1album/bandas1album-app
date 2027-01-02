@@ -26,6 +26,10 @@ export const TabsWrapper = styled.div<{ $opened: boolean }>`
   box-shadow: 0 8px 16px rgba(#000, 0.1);
   ${(props) =>
     props.$opened ? 'border-radius: 0 0 16px 16px;' : 'border-radius: 16px;'}
+
+  html[data-miniplayer] & {
+    border-radius: 0 0 16px 16px;
+  }
 `
 
 export const TabsItem = styled.div<{ $opened: boolean }>`

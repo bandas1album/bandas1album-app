@@ -127,6 +127,17 @@ main {
   flex-direction: column;
 }
 
+/* Com o miniplayer aberto, o fim da página sobe a altura dele. */
+html[data-miniplayer] main::after {
+  content: '';
+  flex: none;
+  height: 104px;
+
+  @media (min-width: 720px) {
+    height: 64px;
+  }
+}
+
 * {
   box-sizing: border-box;
 }

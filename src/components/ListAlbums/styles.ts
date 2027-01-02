@@ -6,7 +6,8 @@ export const List = styled.ul`
   grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   grid-template-rows: max-content;
   grid-gap: 8px;
-  margin: 0;
+  /* A última fileira para acima da tab bar. */
+  margin: 0 0 104px;
   padding: 8px;
   list-style: none;
   flex: 1;

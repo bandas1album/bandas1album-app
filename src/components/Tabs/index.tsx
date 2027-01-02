@@ -53,6 +53,13 @@ export default function Tabs() {
     }
   }, [])
 
+  // O miniplayer fica fora daqui e dá lugar ao painel aberto (via CSS).
+  useEffect(() => {
+    const root = document.documentElement
+    root.toggleAttribute('data-tab-open', openedTabs.state)
+    return () => root.removeAttribute('data-tab-open')
+  }, [openedTabs.state])
+
   useEffect(() => {
     if (!openedTabs.state) return
 

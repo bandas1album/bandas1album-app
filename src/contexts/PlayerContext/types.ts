@@ -22,9 +22,9 @@ export type PlayerState = {
   isPlaying: boolean
   progress: number
   remainingSeconds: number | null
-  /** true quando o vídeo está no PiP (fora da página do álbum) */
+  /** true quando toca no miniplayer da tab bar (fora da página do álbum) */
   isPipMode: boolean
-  /** Host da capa do álbum. null = sai da página (vai para PiP se estiver tocando). */
+  /** Host da capa do álbum. null = sai da página (vai para o miniplayer se estiver tocando). */
   registerPlayerHost: (element: HTMLElement | null, albumSlug?: string) => void
   playAlbum: (album: Album) => void
   playAlbumTrack: (album: Album, trackIndex: number) => void
@@ -32,6 +32,8 @@ export type PlayerState = {
   pause: () => void
   playNext: () => void
   playPrev: () => void
+  /** Para o vídeo e fecha o miniplayer. */
+  close: () => void
   seekToPercent: (percent: number) => void
   isTrackActive: (albumSlug: string, trackIndex: number) => boolean
   isAlbumActive: (albumSlug: string) => boolean

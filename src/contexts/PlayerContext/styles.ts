@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import { styled, createGlobalStyle } from 'styled-components'
+import { css, styled, createGlobalStyle } from 'styled-components'
+import { Button } from '@/styles/resets'
 
 export const PlayerChromeReset = createGlobalStyle`
   .album-persistent-player {
@@ -57,128 +58,174 @@ type PlayerShellProps = {
   $height: number
 }
 
+/*
+ * "cover": o vídeo fica sobre a capa, na página do álbum.
+ * "pip": faixa encaixada no topo da tab bar, atrás do logo (z-index menor).
+ */
 export const PlayerShell = styled.div.attrs<PlayerShellProps>(
-  ({ $mode, $visible, $top, $left, $width, $height }) => ({
+  ({ $mode, $top, $left, $width, $height }) => ({
     style:
       $mode === 'cover'
-        ? {
-            top: $top,
-            left: $left,
-            width: $width,
-            height: $height
-          }
-        : {
-            right: 16,
-            width: 220,
-            transform: `translateY(${$visible ? 0 : 12}px)`
-          }
+        ? { top: $top, left: $left, width: $width, height: $height }
+        : undefined
   })
 )<PlayerShellProps>`
   position: fixed;
   z-index: 1;
-  display: flex;
-  flex-direction: column;
   overflow: hidden;
-  background: ${({ $mode }) =>
-    $mode === 'pip' ? 'var(--color-primary-900)' : 'transparent'};
-  box-shadow: ${({ $mode }) =>
-    $mode === 'pip' ? '0 10px 28px rgba(0, 0, 0, 0.4)' : 'none'};
-  border-radius: ${({ $mode }) => ($mode === 'pip' ? '10px' : '0')};
   opacity: ${({ $visible }) => ($visible ? 1 : 0)};
-  pointer-events: ${({ $visible, $mode }) =>
-    $visible && $mode === 'pip' ? 'auto' : 'none'};
-  transition: ${({ $mode }) =>
-    $mode === 'pip'
-      ? 'opacity 0.2s ease, transform 0.2s ease'
-      : 'opacity 0.15s ease'};
+  pointer-events: none;
+  transition: opacity 0.2s ease;
 
-  ${({ $mode }) =>
+  ${({ $mode, $visible }) =>
     $mode === 'pip' &&
-    `
-    bottom: 104px;
+    css`
+      bottom: calc(96px + var(--keyboard-offset, 0px));
+      left: 0;
+      right: 0;
+      z-index: 4;
+      display: ${$visible ? 'flex' : 'none'};
+      align-items: flex-start;
+      width: calc(100% - 32px);
+      max-width: 768px;
+      height: 104px;
+      margin: 0 auto;
+      padding: 8px;
+      border-radius: 16px 16px 0 0;
+      background: var(--color-primary-900);
+      color: var(--color-light);
+      pointer-events: auto;
 
-    @media (min-width: 1240px) {
-      bottom: 16px !important;
-    }
+      /* A busca e o menu abrem no mesmo lugar; a música continua. */
+      html[data-tab-open] & {
+        opacity: 0;
+        pointer-events: none;
+      }
 
-    @media (max-width: 720px) {
-      right: 12px !important;
-      width: 180px !important;
-    }
-  `}
-`
-
-export const PipBack = styled(Link)`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  padding: 8px 10px;
-  font-size: 12px;
-  font-weight: 600;
-  color: #fff;
-  text-decoration: none;
-  background: rgba(255, 255, 255, 0.06);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.1);
-  }
+      @media (min-width: 720px) {
+        align-items: center;
+        height: 64px;
+        padding: 8px 16px 8px 8px;
+      }
+    `}
 `
 
 export const PlayerVideo = styled.div<{ $mode: 'pip' | 'cover' }>`
   position: relative;
-  width: 100%;
-  flex: 1;
-  min-height: 0;
-  aspect-ratio: ${({ $mode }) => ($mode === 'pip' ? '16 / 9' : 'auto')};
-  height: ${({ $mode }) => ($mode === 'cover' ? '100%' : 'auto')};
+  flex: none;
+  overflow: hidden;
   background: #000;
+
+  ${({ $mode }) =>
+    $mode === 'pip'
+      ? css`
+          width: 48px;
+          height: 48px;
+          border-radius: 8px;
+        `
+      : css`
+          width: 100%;
+          height: 100%;
+        `}
 `
 
-export const PipMeta = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-`
-
-export const PipText = styled.div`
+export const MiniText = styled(Link)`
   flex: 1;
   min-width: 0;
+  padding: 4px 12px;
+  color: var(--color-light);
+  text-decoration: none;
 
   strong,
-  span {
+  > span {
     display: block;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: #fff;
   }
 
   strong {
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 600;
   }
 
-  span {
+  > span {
     margin-top: 2px;
-    font-size: 11px;
-    opacity: 0.75;
+    font-size: 12px;
+    color: var(--color-primary-200);
+  }
+
+  &:hover strong {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+
+  /* O logo passa no meio da faixa: o texto fica só do lado esquerdo. */
+  @media (min-width: 720px) {
+    flex: none;
+    width: calc(50% - 48px - 68px);
   }
 `
 
-export const PipToggle = styled.button`
-  flex-shrink: 0;
-  display: inline-flex;
+export const MiniClock = styled.small`
+  margin-left: 8px;
+  font-size: inherit;
+  font-variant-numeric: tabular-nums;
+`
+
+export const MiniControls = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 48px;
+  margin-left: auto;
+
+  @media (min-width: 720px) {
+    gap: 12px;
+  }
+`
+
+export const MiniButton = styled(Button)<{
+  $main?: boolean
+  $wideOnly?: boolean
+}>`
+  display: ${({ $wideOnly }) => ($wideOnly ? 'none' : 'inline-flex')};
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.15);
-  cursor: pointer;
+  color: var(--color-light);
+  background-color: ${({ $main }) =>
+    $main ? 'var(--color-primary-400)' : 'transparent'};
+
+  &:disabled {
+    opacity: 0.4;
+  }
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+
+  @media (min-width: 720px) {
+    display: inline-flex;
+  }
+`
+
+export const MiniProgress = styled.div`
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+
+  span {
+    display: block;
+    height: 100%;
+    background: var(--color-warning-500);
+    transform-origin: left;
+  }
 `

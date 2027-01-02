@@ -61,6 +61,10 @@ export default function CategoryTemplate({
   const meta =
     categoryData?.pages[categoryData.pages.length - 1]?.meta ?? initialPage.meta
 
+  const insightsScope =
+    category === 'genre' || category === 'country' || category === 'year'
+      ? ({ category, slug } as const)
+      : undefined
   const path = initialSeo?.canonicalPath ?? `/${category}/${slug}`
 
   const pageTitle = meta?.context?.title
@@ -130,6 +134,8 @@ export default function CategoryTemplate({
         <>
           {meta?.context?.title && (
             <PageHeader
+              key={path}
+              insights={insightsScope}
               playlists={playlists}
               image={personImage}
               imageAlt={meta.context.title}
