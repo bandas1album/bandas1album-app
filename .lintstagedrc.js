@@ -1,16 +1,9 @@
 // .lintstagedrc.js
-// See https://nextjs.org/docs/basic-features/eslint#lint-staged for details
-
-const path = require('path')
-
-const buildEslintCommand = (filenames) =>
-  `next lint --fix --file ${filenames
-    .map((f) => path.relative(process.cwd(), f))
-    .join(' --file ')}`
+// See https://nextjs.org/docs/app/api-reference/config/eslint for details
 
 module.exports = {
-  ['src/{components,pages,templates}/**/*']: [
-    buildEslintCommand,
+  'src/**/*.{js,jsx,ts,tsx}': [
+    'eslint --fix --max-warnings=0',
     'yarn test --findRelatedTests --passWithNoTests --bail'
   ]
 }

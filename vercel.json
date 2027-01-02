@@ -12,7 +12,7 @@
     "src/pages/api/cron/generate-sitemap.ts": {
       "maxDuration": 60
     },
-    "src/app/sitemap.xml/route.ts": {
+    "src/pages/api/sitemap.ts": {
       "maxDuration": 60
     }
   }

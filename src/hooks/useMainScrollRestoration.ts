@@ -10,7 +10,9 @@ const historyKey = () =>
  * nem o Next guardam a posição. Página nova abre no topo; voltar/avançar
  * devolve a posição em que a pessoa estava.
  */
-export function useMainScrollRestoration(mainRef: RefObject<HTMLElement>) {
+export function useMainScrollRestoration(
+  mainRef: RefObject<HTMLElement | null>
+) {
   const router = useRouter()
 
   useEffect(() => {

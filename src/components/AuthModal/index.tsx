@@ -190,9 +190,7 @@ export const AuthModal = () => {
         aria-modal={isOpen}
         aria-labelledby={titleId}
         aria-hidden={!isOpen}
-        {...(!isOpen
-          ? ({ inert: '' } as React.HTMLAttributes<HTMLElement>)
-          : {})}
+        inert={!isOpen}
       >
         <S.CloseModal type="button" aria-label="Fechar" onClick={handleClose}>
           <Close />

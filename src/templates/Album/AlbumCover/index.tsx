@@ -32,7 +32,8 @@ export default function AlbumCover({
           fill
           sizes="(max-width: 768px) 100vw, 428px"
           style={{ objectFit: 'contain' }}
-          priority
+          preload
+          fetchPriority="high"
         />
       </CoverImageWrap>
       <PlayerSlot

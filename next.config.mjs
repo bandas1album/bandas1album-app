@@ -11,11 +11,17 @@ const withSerwist = withSerwistInit({
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Impede o `next dev` de criar um AGENTS.md na raiz do projeto.
+  agentRules: false,
   compiler: {
     styledComponents: true
   },
-  eslint: {
-    dirs: ['src']
+  experimental: {
+    // O Next 15+ gera 8 páginas por vez em cada worker (o 14 gerava 1). Com
+    // centenas de páginas, isso sobrecarrega o WordPress e o build cai com 500.
+    staticGenerationMaxConcurrency: 1,
+    staticGenerationRetryCount: 3,
+    agentUpgrade: false
   },
   async redirects() {
     return [
@@ -39,6 +45,10 @@ const nextConfig = {
       {
         source: '/favicon.ico',
         destination: '/favicon/favicon.ico'
+      },
+      {
+        source: '/sitemap.xml',
+        destination: '/api/sitemap'
       }
     ]
   },
