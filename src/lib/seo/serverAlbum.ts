@@ -2,10 +2,13 @@ import type { Album } from '@/api/types/Album'
 import type { GetAlbumsResponse } from '@/api/Albums/GetAlbums/types'
 import type { GetMenuResponse } from '@/api/Menu/GetMenu/types'
 import { apiBaseUrl } from '@/lib/apiBaseUrl'
+import { fetchWithRetry } from '@/lib/fetchWithRetry'
 
 /** Server-only: 404 → null, other errors → throw */
 export async function fetchAlbumBySlug(slug: string): Promise<Album | null> {
-  const res = await fetch(`${apiBaseUrl}/api/album/${encodeURIComponent(slug)}`)
+  const res = await fetchWithRetry(
+    `${apiBaseUrl}/api/album/${encodeURIComponent(slug)}`
+  )
 
   if (res.status === 404) return null
   if (!res.ok) throw new Error(`Album fetch failed: ${res.status}`)
@@ -22,7 +25,7 @@ async function fetchAlbumsPage(page: number): Promise<GetAlbumsResponse> {
     order_by: 'date',
     order: 'DESC'
   })
-  const res = await fetch(`${apiBaseUrl}/api/albums?${params}`)
+  const res = await fetchWithRetry(`${apiBaseUrl}/api/albums?${params}`)
   if (!res.ok) throw new Error(`Albums list failed: ${res.status}`)
   return res.json() as Promise<GetAlbumsResponse>
 }
@@ -36,7 +39,7 @@ async function fetchMenuPage(
     page: String(page),
     per_page: '50'
   })
-  const res = await fetch(`${apiBaseUrl}/api/menu?${params}`)
+  const res = await fetchWithRetry(`${apiBaseUrl}/api/menu?${params}`)
   if (!res.ok) throw new Error(`Menu fetch failed: ${res.status}`)
   return res.json() as Promise<GetMenuResponse>
 }
@@ -49,7 +52,7 @@ export async function fetchAlbumsFirstPage(): Promise<GetAlbumsResponse> {
     order_by: 'date',
     order: 'DESC'
   })
-  const res = await fetch(`${apiBaseUrl}/api/albums?${params}`)
+  const res = await fetchWithRetry(`${apiBaseUrl}/api/albums?${params}`)
   if (!res.ok) throw new Error(`Albums list failed: ${res.status}`)
   return res.json() as Promise<GetAlbumsResponse>
 }
@@ -67,7 +70,7 @@ export async function fetchCategoryFirstPage(
     category,
     slug
   })
-  const res = await fetch(`${apiBaseUrl}/api/albums?${params}`)
+  const res = await fetchWithRetry(`${apiBaseUrl}/api/albums?${params}`)
   if (res.status === 404) return null
   if (!res.ok) throw new Error(`Category fetch failed: ${res.status}`)
   return res.json() as Promise<GetAlbumsResponse>
