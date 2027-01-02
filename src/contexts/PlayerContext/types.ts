@@ -1,4 +1,5 @@
 import type { Album, AlbumTrack } from '@/api/types/Album'
+import type { Playlist } from '@/api/Playlists/types'
 import type { MusicApp } from '@/utils/musicApp'
 
 export type PlayerQueueTrack = {
@@ -7,6 +8,11 @@ export type PlayerQueueTrack = {
   duration: string
   /** Posição na lista de faixas; -1 quando o vídeo não casa com uma faixa. */
   index: number
+  /** Só numa playlist da conta: de que álbum é, e qual trecho do vídeo toca. */
+  album?: PlayerAlbumMeta
+  trackId?: string
+  start?: number
+  end?: number
 }
 
 export type PlayerAlbumMeta = {
@@ -29,6 +35,12 @@ export type PlayerState = {
   prepareAlbum: (album: Album) => void
   playAlbum: (album: Album) => void
   playAlbumTrack: (album: Album, trackIndex: number) => void
+  /** Toca uma playlist da conta a partir da faixa `index`. */
+  playPlaylist: (playlist: Playlist, index: number) => void
+  /** Como `prepareAlbum`, para a primeira faixa de uma playlist. */
+  preparePlaylist: (playlist: Playlist) => void
+  /** Faixa aberta quando o que toca é uma playlist da conta. */
+  activePlaylistTrack: { playlistId: string; trackId: string } | null
   toggle: () => void
   pause: () => void
   playNext: () => void

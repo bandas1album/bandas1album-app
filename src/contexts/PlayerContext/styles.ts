@@ -93,8 +93,10 @@ export const PlayerShell = styled.div<{ $visible: boolean }>`
   }
 `
 
+/* Capa e botões ficam na frente: no gesto, o texto passa por trás deles. */
 export const PlayerVideo = styled.div`
   position: relative;
+  z-index: 1;
   flex: none;
   overflow: hidden;
   width: 48px;
@@ -130,8 +132,10 @@ export const MiniText = styled(Link)`
     color: var(--color-primary-200);
   }
 
-  &:hover strong {
-    text-decoration: underline;
+  @media (hover: hover) and (pointer: fine) {
+    &:hover strong {
+      text-decoration: underline;
+    }
   }
 
   &:focus-visible {
@@ -152,6 +156,9 @@ export const MiniClock = styled.small`
 `
 
 export const MiniControls = styled.div`
+  position: relative;
+  z-index: 1;
+  background: var(--color-primary-900);
   display: flex;
   align-items: center;
   gap: 4px;

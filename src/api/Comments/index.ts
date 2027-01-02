@@ -1,35 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocale } from '@/i18n'
-import { apiBaseUrl } from '@/lib/apiBaseUrl'
+import { apiRequest } from '@/lib/apiRequest'
 import type { AlbumComment, CommentVote, GetCommentsResponse } from './types'
-
-type RequestOptions = {
-  method?: string
-  token?: string | null
-  body?: unknown
-}
-
-async function request<T>(
-  path: string,
-  { method = 'GET', token, body }: RequestOptions
-): Promise<T> {
-  const res = await fetch(`${apiBaseUrl}/api/${path}`, {
-    method,
-    credentials: 'omit',
-    headers: {
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(body ? { 'Content-Type': 'application/json' } : {})
-    },
-    body: body ? JSON.stringify(body) : undefined
-  })
-  const data = await res.json().catch(() => null)
-
-  if (!res.ok) {
-    // As mensagens da API já vêm no idioma da página.
-    throw new Error(data?.code === 'error' ? data.message : '')
-  }
-  return data as T
-}
 
 /** O `token` entra na chave porque a resposta traz os votos de quem pede. */
 const commentsKey = (slug: string, token: string | null) => [
@@ -47,7 +19,7 @@ export const useGetComments = (
   return useQuery({
     queryKey: commentsKey(slug, token),
     queryFn: () =>
-      request<GetCommentsResponse>(`album/${slug}/comments?lang=${locale}`, {
+      apiRequest<GetCommentsResponse>(`album/${slug}/comments?lang=${locale}`, {
         token
       }),
     enabled: enabled && Boolean(slug),
@@ -79,7 +51,7 @@ export const useCommentActions = (slug: string, token: string | null) => {
     { content: string; parent: number }
   >({
     mutationFn: (body) =>
-      request(`album/${slug}/comments?lang=${locale}`, {
+      apiRequest(`album/${slug}/comments?lang=${locale}`, {
         method: 'POST',
         token,
         body
@@ -99,7 +71,7 @@ export const useCommentActions = (slug: string, token: string | null) => {
     AlbumComment
   >({
     mutationFn: ({ comment, vote: value }) =>
-      request(`comments/${comment.id}/vote?lang=${locale}`, {
+      apiRequest(`comments/${comment.id}/vote?lang=${locale}`, {
         method: 'PUT',
         token,
         body: { vote: value }
@@ -124,7 +96,7 @@ export const useCommentActions = (slug: string, token: string | null) => {
 
   const remove = useMutation<{ id: number }, Error, number>({
     mutationFn: (id) =>
-      request(`comments/${id}?lang=${locale}`, { method: 'DELETE', token }),
+      apiRequest(`comments/${id}?lang=${locale}`, { method: 'DELETE', token }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: key })
   })
 

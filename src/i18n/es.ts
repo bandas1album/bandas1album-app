@@ -162,6 +162,31 @@ export const es: Messages = {
     genres: 'Géneros',
     country: 'País'
   },
+  playlists: {
+    add: 'Añadir a la playlist',
+    title: 'Mis playlists',
+    empty:
+      'Todavía no tienes playlists. Reproduce una canción y usa el + del reproductor.',
+    emptyList:
+      'Esta playlist está vacía. Reproduce una canción y usa el + del reproductor.',
+    signInFirst: 'Entra en tu cuenta para ver tus playlists.',
+    failed: 'Algo salió mal. Vuelve a intentarlo en un momento.',
+    newName: 'Nombre de la nueva playlist',
+    create: 'Crear',
+    rename: 'Renombrar',
+    save: 'Guardar',
+    cancel: 'Cancelar',
+    remove: 'Eliminar',
+    confirmRemove: 'Confirmar: ¿eliminar?',
+    removeTrack: 'Quitar de la playlist',
+    moveUp: 'Subir',
+    moveDown: 'Bajar',
+    close: 'Cerrar',
+    added: 'Añadida',
+    count: (n) => `${n} ${n === 1 ? 'canción' : 'canciones'}`,
+    play: (name) => `Reproducir ${name}`,
+    pause: (name) => `Pausar ${name}`
+  },
   userAlbums: {
     favoritedTitle: 'Mis favoritos',
     favoritedEmpty:
@@ -260,7 +285,7 @@ export const es: Messages = {
       'Con tu consentimiento, usamos Google Analytics para saber qué páginas se visitan y qué se busca en el sitio. Sin él, Google Analytics no se carga.',
     accountTitle: 'Si creas una cuenta',
     account:
-      'Guardamos tu nombre, usuario, correo electrónico, contraseña (cifrada), los álbumes que marcas como favoritos o escuchados y los comentarios que publicas, que aparecen con tu nombre y tu foto. Puedes eliminar tus comentarios. Usamos esos datos para mantener tu cuenta y recuperar tu contraseña. Tu acceso queda guardado en el navegador hasta que salgas. La foto de perfil viene de Gravatar, a partir de tu correo electrónico.',
+      'Guardamos tu nombre, usuario, correo electrónico, contraseña (cifrada), los álbumes que marcas como favoritos o escuchados, las playlists que creas y los comentarios que publicas, que aparecen con tu nombre y tu foto. Puedes eliminar tus comentarios. Usamos esos datos para mantener tu cuenta y recuperar tu contraseña. Tu acceso queda guardado en el navegador hasta que salgas. La foto de perfil viene de Gravatar, a partir de tu correo electrónico.',
     thirdPartyTitle: 'Servicios de terceros',
     thirdParty:
       'Estos servicios pueden usar sus propias cookies y siguen sus propias políticas:',

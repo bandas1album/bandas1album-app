@@ -183,6 +183,31 @@ export const pt = {
     genres: 'Gêneros',
     country: 'País'
   },
+  playlists: {
+    add: 'Adicionar à playlist',
+    title: 'Minhas playlists',
+    empty:
+      'Você ainda não tem playlists. Toque uma música e use o + do player.',
+    emptyList:
+      'Esta playlist está vazia. Toque uma música e use o + do player.',
+    signInFirst: 'Entre na sua conta para ver suas playlists.',
+    failed: 'Não deu certo. Tente de novo em instantes.',
+    newName: 'Nome da nova playlist',
+    create: 'Criar',
+    rename: 'Renomear',
+    save: 'Salvar',
+    cancel: 'Cancelar',
+    remove: 'Apagar',
+    confirmRemove: 'Confirmar: apagar?',
+    removeTrack: 'Remover da playlist',
+    moveUp: 'Mover para cima',
+    moveDown: 'Mover para baixo',
+    close: 'Fechar',
+    added: 'Adicionada',
+    count: (n: number) => `${n} ${n === 1 ? 'música' : 'músicas'}`,
+    play: (name: string) => `Tocar ${name}`,
+    pause: (name: string) => `Pausar ${name}`
+  },
   userAlbums: {
     favoritedTitle: 'Meus favoritos',
     favoritedEmpty:
@@ -281,7 +306,7 @@ export const pt = {
       'Com o seu aceite, usamos o Google Analytics para saber quais páginas são visitadas e o que é buscado no site. Sem o aceite, ele não é carregado.',
     accountTitle: 'Se você cria uma conta',
     account:
-      'Guardamos nome, usuário, e-mail, senha (de forma cifrada), os álbuns que você marca como favoritos ou ouvidos e os comentários que publica, que aparecem com o seu nome e a sua foto. Você pode apagar os seus comentários. Usamos esses dados para manter a sua conta e recuperar a sua senha. Seu acesso fica salvo no navegador até você sair. A foto do perfil vem do Gravatar, a partir do seu e-mail.',
+      'Guardamos nome, usuário, e-mail, senha (de forma cifrada), os álbuns que você marca como favoritos ou ouvidos, as playlists que cria e os comentários que publica, que aparecem com o seu nome e a sua foto. Você pode apagar os seus comentários. Usamos esses dados para manter a sua conta e recuperar a sua senha. Seu acesso fica salvo no navegador até você sair. A foto do perfil vem do Gravatar, a partir do seu e-mail.',
     thirdPartyTitle: 'Serviços de terceiros',
     thirdParty:
       'Estes serviços podem usar cookies próprios e seguem suas próprias políticas:',

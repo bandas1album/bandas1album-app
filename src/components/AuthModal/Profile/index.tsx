@@ -3,8 +3,15 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useAuthUI } from '@/contexts/AuthUIContext'
 import * as W from '../styles'
 import * as S from './styles'
-import { Exit, Headset, Push, Star } from '@styled-icons/ionicons-solid'
+import {
+  Exit,
+  Headset,
+  MusicalNotes,
+  Push,
+  Star
+} from '@styled-icons/ionicons-solid'
 import Image from 'next/image'
+import Link from 'next/link'
 import { gaEvent } from '@/lib/gtag'
 
 export default function AuthProfile() {
@@ -53,6 +60,10 @@ export default function AuthProfile() {
       </S.UserStats>
 
       <S.UserMenu>
+        <S.UserMenuItem as={Link} href="/account/playlists" onClick={close}>
+          <MusicalNotes />
+          <span>{t.playlists.title}</span>
+        </S.UserMenuItem>
         <S.UserMenuItem
           onClick={() => {
             gaEvent('logout', { method: 'client' })

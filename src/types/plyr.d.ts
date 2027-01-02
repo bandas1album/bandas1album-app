@@ -29,8 +29,16 @@ declare module 'plyr' {
       getPlaylist?: () => string[] | null
       getPlaylistIndex?: () => number
       nextVideo?: () => void
-      loadVideoById?: (videoId: string) => void
-      loadPlaylist?: (options: { listType: 'playlist'; list: string }) => void
+      loadVideoById?: (options: {
+        videoId: string
+        startSeconds: number
+      }) => void
+      loadPlaylist?: (options: {
+        listType: 'playlist'
+        list: string
+        index: number
+      }) => void
+      stopVideo?: () => void
       getPlayerState?: () => number
       /** Marca do Plyr: o vídeo já recebeu um play. */
       hasPlayed?: boolean

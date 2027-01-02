@@ -35,6 +35,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     queryClient.removeQueries({ queryKey: ['user'] })
     queryClient.removeQueries({ queryKey: ['album-flags'] })
     queryClient.removeQueries({ queryKey: ['user-albums'] })
+    queryClient.removeQueries({ queryKey: ['playlists'] })
   }, [queryClient])
 
   useEffect(() => {

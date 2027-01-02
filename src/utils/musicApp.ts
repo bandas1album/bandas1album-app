@@ -9,7 +9,9 @@ const isFrom = (url: string, domain: string) => {
 }
 
 /** App onde o álbum continua com a tela bloqueada: Spotify ou, sem ele, Deezer. */
-export function getMusicApp(links: AlbumLinks | undefined): MusicApp | null {
+export function getMusicApp(
+  links: Partial<AlbumLinks> | undefined
+): MusicApp | null {
   const spotify = safeExternalUrl(links?.spotify)
   if (spotify && isFrom(spotify, 'spotify.com')) {
     return { name: 'Spotify', url: spotify }

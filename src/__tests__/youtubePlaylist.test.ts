@@ -33,7 +33,7 @@ describe('playlists do YouTube', () => {
     expect(canPlayAlbum(album(''))).toBe(false)
   })
 
-  it('só casa vídeos com faixas quando a quantidade é igual', () => {
+  it('casa vídeos com faixas pela posição', () => {
     const ids = ['aaaaaaaaaaa', 'bbbbbbbbbbb']
     const same = buildPlaylistQueue(ids, album(PLAYLIST, ['Um', 'Dois']))
     expect(same.map((t) => [t.name, t.index])).toEqual([
@@ -43,8 +43,15 @@ describe('playlists do YouTube', () => {
 
     const other = buildPlaylistQueue(ids, album(PLAYLIST, ['Um']))
     expect(other.map((t) => [t.name, t.index])).toEqual([
-      ['Alamo', -1],
+      ['Um', 0],
       ['Alamo', -1]
     ])
+
+    // Um vídeo só com o álbum inteiro: quem divide é a minutagem.
+    const single = buildPlaylistQueue(
+      ids.slice(0, 1),
+      album(PLAYLIST, ['Um', 'Dois'])
+    )
+    expect(single.map((t) => [t.name, t.index])).toEqual([['Alamo', -1]])
   })
 })

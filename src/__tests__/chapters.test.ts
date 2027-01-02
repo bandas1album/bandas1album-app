@@ -1,7 +1,7 @@
 import {
   buildChapters,
   findChapter,
-  matchesTrackDuration,
+  hasDurations,
   parseDuration
 } from '@/utils/chapters'
 
@@ -33,19 +33,24 @@ describe('faixas pela minutagem', () => {
     expect(findChapter(chapters, 5000)).toBe(2)
   })
 
-  it('não divide quando a soma não bate ou falta duração', () => {
-    expect(buildChapters(tracks, 1800)).toEqual([])
-    expect(
-      buildChapters([...tracks, { name: 'Quatro', duration: '' }], 1200)
-    ).toEqual([])
-    expect(buildChapters(tracks, 0)).toEqual([])
-    expect(findChapter([], 10)).toBe(-1)
+  it('divide mesmo quando a soma não bate', () => {
+    const starts = (seconds: number, list = tracks) =>
+      buildChapters(list, seconds).map((c) => Math.round(c.start))
+    // Vídeo maior: bônus no fim. Vídeo menor: tudo cabe nele.
+    expect(starts(1800)).toEqual([0, 300, 900])
+    expect(buildChapters(tracks, 1800)[2]?.end).toBe(1800)
+    expect(starts(600)).toEqual([0, 150, 450])
+    // Sem duração, a faixa fica com o que sobra.
+    expect(starts(1400, [{ name: 'Zero', duration: '' }, ...tracks])).toEqual([
+      0, 200, 500, 1100
+    ])
   })
 
-  it('confere o vídeo da playlist com a faixa da mesma posição', () => {
-    expect(matchesTrackDuration(tracks, 1, 603)).toBe(true)
-    expect(matchesTrackDuration(tracks, 1, 620)).toBe(false)
-    expect(matchesTrackDuration(tracks, 9, 300)).toBe(false)
-    expect(matchesTrackDuration([{ duration: '' }], 0, 0)).toBe(false)
+  it('não divide sem minutagem nenhuma', () => {
+    expect(hasDurations(tracks)).toBe(true)
+    expect(hasDurations([{ duration: '' }])).toBe(false)
+    expect(buildChapters([{ name: 'Um', duration: '' }], 1200)).toEqual([])
+    expect(buildChapters(tracks, 0)).toEqual([])
+    expect(findChapter([], 10)).toBe(-1)
   })
 })

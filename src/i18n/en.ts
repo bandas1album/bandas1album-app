@@ -172,6 +172,31 @@ export const en: Messages = {
     genres: 'Genres',
     country: 'Country'
   },
+  playlists: {
+    add: 'Add to playlist',
+    title: 'My playlists',
+    empty:
+      'You have no playlists yet. Play a song and use the + in the player.',
+    emptyList:
+      'This playlist is empty. Play a song and use the + in the player.',
+    signInFirst: 'Sign in to see your playlists.',
+    failed: 'Something went wrong. Try again in a moment.',
+    newName: 'New playlist name',
+    create: 'Create',
+    rename: 'Rename',
+    save: 'Save',
+    cancel: 'Cancel',
+    remove: 'Delete',
+    confirmRemove: 'Confirm: delete?',
+    removeTrack: 'Remove from playlist',
+    moveUp: 'Move up',
+    moveDown: 'Move down',
+    close: 'Close',
+    added: 'Added',
+    count: (n) => `${n} ${n === 1 ? 'song' : 'songs'}`,
+    play: (name) => `Play ${name}`,
+    pause: (name) => `Pause ${name}`
+  },
   userAlbums: {
     favoritedTitle: 'My favorites',
     favoritedEmpty:
@@ -266,7 +291,7 @@ export const en: Messages = {
       'With your consent, we use Google Analytics to learn which pages are visited and what is searched for on the site. Without it, Google Analytics is not loaded.',
     accountTitle: 'If you create an account',
     account:
-      'We store your name, username, email, password (encrypted), the albums you mark as favorites or listened, and the comments you post, which appear with your name and picture. You can delete your comments. We use this data to maintain your account and recover your password. You stay signed in on your browser until you sign out. Your profile picture comes from Gravatar, based on your email.',
+      'We store your name, username, email, password (encrypted), the albums you mark as favorites or listened, the playlists you create, and the comments you post, which appear with your name and picture. You can delete your comments. We use this data to maintain your account and recover your password. You stay signed in on your browser until you sign out. Your profile picture comes from Gravatar, based on your email.',
     thirdPartyTitle: 'Third-party services',
     thirdParty:
       'These services may use their own cookies and follow their own policies:',

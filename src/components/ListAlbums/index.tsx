@@ -1,5 +1,6 @@
 import { useMessages } from '@/i18n'
-import React from 'react'
+import React, { useRef } from 'react'
+import { fullRowsCount, useGridColumns } from '@/hooks/useGridColumns'
 import CardAlbum from '../CardAlbum'
 import { List, LoadMore, LoadMoreButton } from './styles'
 import { InfiniteData } from '@tanstack/react-query'
@@ -19,16 +20,21 @@ export default function ListAlbums({
   onLoadMore
 }: ListAlbumsProps) {
   const t = useMessages()
+  const listRef = useRef<HTMLUListElement>(null)
+  const columns = useGridColumns(listRef)
+  const items = albums?.pages?.flatMap((page) => page.data ?? []) ?? []
+  const visible = items.slice(
+    0,
+    fullRowsCount(items.length, columns, hasNextPage)
+  )
   return (
     <div aria-busy={isFetchingNextPage || undefined}>
-      <List>
-        {albums?.pages?.map((page) =>
-          page.data?.map((album) => (
-            <li key={`album-${album.slug}`}>
-              <CardAlbum {...album} />
-            </li>
-          ))
-        )}
+      <List ref={listRef}>
+        {visible.map((album) => (
+          <li key={`album-${album.slug}`}>
+            <CardAlbum {...album} />
+          </li>
+        ))}
       </List>
       {hasNextPage && onLoadMore && (
         <LoadMore>

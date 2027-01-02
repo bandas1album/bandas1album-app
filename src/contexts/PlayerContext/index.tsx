@@ -9,6 +9,7 @@ import {
 } from 'react'
 import Image from 'next/image'
 import {
+  Add,
   Pause,
   Play,
   PlaySkipBack,
@@ -17,6 +18,10 @@ import {
 import { Deezer, Spotify } from '@styled-icons/fa-brands'
 import { useMessages } from '@/i18n'
 import type { Album } from '@/api/types/Album'
+import type { Playlist, PlaylistTrackInput } from '@/api/Playlists/types'
+import PlaylistPicker from '@/components/PlaylistPicker'
+import { useAuth } from '@/contexts/AuthContext'
+import { useAuthUI } from '@/contexts/AuthUIContext'
 import type {
   CoverPlayState,
   PlayerAlbumMeta,
@@ -31,7 +36,7 @@ import {
 import {
   buildChapters,
   findChapter,
-  matchesTrackDuration,
+  hasDurations,
   type Chapter
 } from '@/utils/chapters'
 import { decodeBrokenUnicode } from '@/utils/decodeUnicode'
@@ -96,22 +101,59 @@ export function canPlayAlbum(
 }
 
 /**
- * Casa os vídeos da playlist com a lista de faixas. Só quando a quantidade é
- * igual; senão (faixas bônus, outra edição) o nome exibido poderia ser errado.
+ * Casa os vídeos da playlist com a lista de faixas, pela posição. O que sobra
+ * (bônus) leva o nome do álbum, assim como o vídeo único com várias faixas.
  */
 export function buildPlaylistQueue(
   videoIds: string[],
   album: Pick<Album, 'title' | 'tracklist'>
 ): PlayerQueueTrack[] {
   const tracks = album.tracklist ?? []
-  const matches = tracks.length === videoIds.length
+  const isSingleVideo = videoIds.length === 1 && tracks.length > 1
 
-  return videoIds.map((youtubeId, index) => ({
-    youtubeId,
-    name: matches ? tracks[index].name : album.title,
-    duration: matches ? tracks[index].duration : '',
-    index: matches ? index : -1
+  return videoIds.map((youtubeId, index) => {
+    const track = isSingleVideo ? undefined : tracks[index]
+    return {
+      youtubeId,
+      name: track?.name ?? album.title,
+      duration: track?.duration ?? '',
+      index: track ? index : -1
+    }
+  })
+}
+
+/** Fila de uma playlist da conta: cada faixa traz o próprio álbum. */
+export function buildUserPlaylistQueue(playlist: Playlist): PlayerQueueTrack[] {
+  return playlist.tracks.map((track) => ({
+    youtubeId: track.youtube_id,
+    name: track.name,
+    duration: track.duration,
+    index: track.index,
+    trackId: track.id,
+    start: track.start,
+    end: track.end,
+    album: {
+      slug: track.album.slug,
+      title: track.album.title,
+      artist: track.album.artist,
+      cover: track.album.cover,
+      app: getMusicApp(track.album.links)
+    }
   }))
+}
+
+/** A faixa dá para tocar? Antes de abrir a playlist, supõe que sim. */
+export function isTrackInQueue(
+  album: Pick<Album, 'links' | 'tracklist'>,
+  queue: PlayerQueueTrack[],
+  trackIndex: number
+): boolean {
+  if (!queue.length)
+    return extractYouTubePlaylistId(album.links?.youtube) !== ''
+  if (queue.length === 1 && queue[0]?.index === -1) {
+    return hasDurations(album.tracklist)
+  }
+  return queue.some((track) => track.index === trackIndex)
 }
 
 export function formatPlayerClock(totalSeconds: number): string {
@@ -136,7 +178,9 @@ const albumMeta = (album: Album): PlayerAlbumMeta => ({
   app: getMusicApp(album.links)
 })
 
-type PlayerSource = { videoId: string } | { playlistId: string }
+type PlayerSource =
+  | { videoId: string; start?: number }
+  | { playlistId: string; index?: number }
 
 const sourceKey = (source: PlayerSource) =>
   'videoId' in source ? `video:${source.videoId}` : `list:${source.playlistId}`
@@ -149,8 +193,21 @@ function loadIntoPlayer(player: Plyr, source: PlayerSource) {
   // primeiro erro.
   embed.hasPlayed = true
   if (media) media.error = undefined
-  if ('videoId' in source) embed.loadVideoById?.(source.videoId)
-  else embed.loadPlaylist?.({ listType: 'playlist', list: source.playlistId })
+  if ('videoId' in source) {
+    embed.loadVideoById?.({
+      videoId: source.videoId,
+      startSeconds: source.start ?? 0
+    })
+  } else {
+    // Sem parar antes, o YouTube segue com o som antigo e abre a playlist do
+    // pedido anterior, não a deste.
+    embed.stopVideo?.()
+    embed.loadPlaylist?.({
+      listType: 'playlist',
+      list: source.playlistId,
+      index: source.index ?? 0
+    })
+  }
 }
 
 /** Sem som depois deste tempo, o navegador bloqueou: o botão volta a "tocar". */
@@ -170,6 +227,7 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
   /** Faixas do vídeo único, pela minutagem. Vazio quando não se aplica. */
   const [chapters, setChapters] = useState<Chapter[]>([])
   const [chapterPosition, setChapterPosition] = useState(-1)
+  const [playlistId, setPlaylistId] = useState<string | null>(null)
 
   const playerRef = useRef<Plyr | null>(null)
   const playerHostRef = useRef<HTMLDivElement | null>(null)
@@ -185,6 +243,7 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
   const startedRef = useRef(false)
   const startTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const playNextRef = useRef<() => void>(() => undefined)
+  const playQueueIndexRef = useRef<(index: number) => void>(() => undefined)
   /** Intenção do usuário: deve continuar tocando se o SO/YouTube pausar sozinho. */
   const wantPlayingRef = useRef(false)
   const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -192,14 +251,20 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
   const plyrCtorRef = useRef<typeof Plyr | null>(null)
   /** Álbum tocando pela playlist do YouTube (ela avança as faixas sozinha). */
   const playlistAlbumRef = useRef<Album | null>(null)
+  /** Última playlist aberta: serve para notar quando o YouTube a repete. */
+  const lastPlaylistRef = useRef({ slug: '', videos: '' })
   /** Filas descobertas ao abrir as playlists, por slug. */
   const playlistQueuesRef = useRef(new Map<string, PlayerQueueTrack[]>())
 
   /** Álbum tocando em um vídeo só, candidato a ser dividido em faixas. */
   const singleVideoAlbumRef = useRef<Album | null>(null)
-  /** Álbum aberto pela playlist, para conferir cada vídeo com sua faixa. */
-  const unmatchedAlbumRef = useRef<Album | null>(null)
+  /** Faixa pedida antes de se saber onde ela fica no vídeo ou na playlist. */
+  const pendingTrackRef = useRef<number | null>(null)
   const chaptersRef = useRef<Chapter[]>([])
+  /** Playlist da conta que está tocando; null quando é um álbum. */
+  const playlistIdRef = useRef<string | null>(null)
+  /** O trecho pedido já começou: só aí o fim dele vale. */
+  const segmentStartedRef = useRef(false)
   const chaptersDurationRef = useRef(0)
 
   const hasSession = currentIndex != null
@@ -239,6 +304,17 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
     [clearResumeTimer]
   )
 
+  const seekToSeconds = useCallback((seconds: number) => {
+    const player = playerRef.current
+    if (!player) return
+    player.currentTime = seconds
+    const position = findChapter(chaptersRef.current, seconds)
+    setChapterPosition(position)
+    setProgress(0)
+    setElapsedSeconds(0)
+    setRemainingSeconds(null)
+  }, [])
+
   const syncProgress = useCallback(() => {
     const player = playerRef.current
     // Antes de tocar, a duração ainda é a do vídeo anterior.
@@ -258,32 +334,30 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
         duration
       )
       setChapters(chaptersRef.current)
+
+      const pending = chaptersRef.current.find(
+        (chapter) => chapter.index === pendingTrackRef.current
+      )
+      pendingTrackRef.current = null
+      if (pending && pending.start > 0) {
+        seekToSeconds(pending.start)
+        return
+      }
     }
 
-    const unmatched = unmatchedAlbumRef.current
-    const queueIndex = currentIndexRef.current ?? -1
-    const item = queueRef.current[queueIndex]
-    const track = unmatched?.tracklist?.[queueIndex]
-    if (
-      unmatched &&
-      track &&
-      item?.youtubeId &&
-      item.index < 0 &&
-      matchesTrackDuration(unmatched.tracklist, queueIndex, duration)
-    ) {
-      const nextQueue = queueRef.current.map((entry, index) =>
-        index === queueIndex
-          ? {
-              ...entry,
-              name: track.name,
-              duration: track.duration,
-              index: queueIndex
-            }
-          : entry
-      )
-      playlistQueuesRef.current.set(unmatched.slug, nextQueue)
-      queueRef.current = nextQueue
-      setQueue(nextQueue)
+    const item = queueRef.current[currentIndexRef.current ?? -1]
+    // Faixa de playlist que é um trecho de vídeo: acaba antes do vídeo.
+    if (item?.end) {
+      if (!segmentStartedRef.current) {
+        segmentStartedRef.current =
+          current >= (item.start ?? 0) - 2 && current < item.end - 1
+        return
+      }
+      if (current >= item.end - 0.2) {
+        segmentStartedRef.current = false
+        playNextRef.current()
+        return
+      }
     }
 
     const position = findChapter(chaptersRef.current, current)
@@ -296,12 +370,11 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
     )
     setElapsedSeconds(Math.max(0, current - start))
     setRemainingSeconds(Math.max(0, end - current))
-  }, [])
+  }, [seekToSeconds])
 
   /** Define (ou limpa) o álbum cujo vídeo único será dividido em faixas. */
   const trackSingleVideo = useCallback((nextAlbum: Album | null) => {
     singleVideoAlbumRef.current = nextAlbum
-    unmatchedAlbumRef.current = null
     chaptersRef.current = []
     chaptersDurationRef.current = 0
     setChapters([])
@@ -309,15 +382,11 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
     setElapsedSeconds(0)
   }, [])
 
-  const seekToSeconds = useCallback((seconds: number) => {
-    const player = playerRef.current
-    if (!player) return
-    player.currentTime = seconds
-    const position = findChapter(chaptersRef.current, seconds)
-    setChapterPosition(position)
-    setProgress(0)
-    setElapsedSeconds(0)
-    setRemainingSeconds(null)
+  /** Troca o que toca: um álbum (null) ou uma playlist da conta. */
+  const startSession = useCallback((nextPlaylistId: string | null) => {
+    playlistIdRef.current = nextPlaylistId
+    pendingTrackRef.current = null
+    setPlaylistId(nextPlaylistId)
   }, [])
 
   useEffect(() => {
@@ -347,6 +416,14 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
     if (!videoIds?.length) return
 
     const { slug } = playlistAlbum
+    const last = lastPlaylistRef.current
+    const videos = videoIds.join()
+    lastPlaylistRef.current = { slug, videos }
+    if (last.slug !== slug && last.videos === videos) {
+      // Ainda é a playlist do álbum anterior: pede de novo, uma vez.
+      loadIntoPlayer(player, { playlistId: albumPlaylistId(playlistAlbum) })
+      return
+    }
     let nextQueue = playlistQueuesRef.current.get(slug)
     if (!nextQueue) {
       nextQueue = buildPlaylistQueue(videoIds, playlistAlbum)
@@ -355,9 +432,21 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
     if (queueRef.current !== nextQueue) {
       queueRef.current = nextQueue
       setQueue(nextQueue)
+      // Playlist de um vídeo só com o álbum inteiro.
+      if (nextQueue.length === 1 && nextQueue[0]?.index === -1) {
+        singleVideoAlbumRef.current = playlistAlbum
+      }
     }
 
     const index = player.embed?.getPlaylistIndex?.() ?? 0
+    if (!singleVideoAlbumRef.current) {
+      const pending = pendingTrackRef.current
+      pendingTrackRef.current = null
+      if (pending != null && pending !== index && nextQueue[pending]) {
+        playQueueIndexRef.current(pending)
+        return
+      }
+    }
     const current = nextQueue[index]
     if (!current) return
     loadedKeyRef.current = sourceKey({ videoId: current.youtubeId })
@@ -445,7 +534,7 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
           autoplay: autoplay ? 1 : 0,
           ...('playlistId' in source
             ? { listType: 'playlist', list: source.playlistId }
-            : {})
+            : { start: Math.floor(source.start ?? 0) })
         }
       })
 
@@ -470,8 +559,16 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
       setPlayingState(true)
 
       if (player && loadedKeyRef.current === key) {
-        // Se ainda estiver abrindo, toca assim que ficar pronto.
-        if (readyRef.current) void player.play()
+        const start = 'videoId' in source ? source.start ?? 0 : 0
+        const isAway = Math.abs(player.currentTime - start) > 3
+        if (!readyRef.current) {
+          // Ainda abrindo: toca assim que ficar pronto.
+        } else if (isAway && !startedRef.current) {
+          loadIntoPlayer(player, source)
+        } else {
+          if (isAway) player.currentTime = start
+          void player.play()
+        }
       } else if (player && readyRef.current) {
         loadedKeyRef.current = key
         startedRef.current = false
@@ -509,17 +606,30 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
 
       currentIndexRef.current = queueIndex
       setCurrentIndex(queueIndex)
+
+      if (next.album) {
+        trackSingleVideo(null)
+        albumRef.current = next.album
+        setAlbum(next.album)
+        segmentStartedRef.current = false
+        if (next.end) {
+          const { index, name, start = 0, end } = next
+          chaptersRef.current = [{ index, name, start, end }]
+          setChapters(chaptersRef.current)
+          setChapterPosition(0)
+        }
+      }
       setProgress(0)
       setElapsedSeconds(0)
       setRemainingSeconds(null)
 
-      const source = { videoId: next.youtubeId }
+      const source = { videoId: next.youtubeId, start: next.start }
       if (loadedKeyRef.current !== sourceKey(source)) {
         playlistAlbumRef.current = null
       }
       openSource(source)
     },
-    [openSource]
+    [openSource, trackSingleVideo]
   )
 
   const pause = useCallback(() => {
@@ -545,29 +655,29 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
   }, [pause, setPlayingState])
 
   const resolveQueue = useCallback((nextAlbum: Album): PlayerQueueTrack[] => {
-    const tracks = buildQueue(nextAlbum)
-    if (tracks.length) return tracks
-
+    // O vídeo ou a playlist do álbum vale mais que vídeos avulsos por faixa.
     const url = nextAlbum.links?.youtube
     if (extractYouTubePlaylistId(url)) {
       return playlistQueuesRef.current.get(nextAlbum.slug) ?? []
     }
 
     const youtubeId = extractYouTubeId(url)
-    if (!youtubeId) return []
+    if (!youtubeId) return buildQueue(nextAlbum)
     return [{ youtubeId, name: nextAlbum.title, duration: '', index: -1 }]
   }, [])
 
   const isTrackPlayable = useCallback(
     (nextAlbum: Album, trackIndex: number) =>
-      (album?.slug === nextAlbum.slug &&
-        chapters.some((chapter) => chapter.index === trackIndex)) ||
-      resolveQueue(nextAlbum).some((track) => track.index === trackIndex),
-    [album?.slug, chapters, resolveQueue]
+      isTrackInQueue(nextAlbum, resolveQueue(nextAlbum), trackIndex),
+    // A fila muda quando a playlist é aberta e seus vídeos são conhecidos.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [queue, resolveQueue]
   )
 
-  const playPlaylist = useCallback(
-    (nextAlbum: Album, playlistId: string) => {
+  const playYouTubePlaylist = useCallback(
+    (nextAlbum: Album, playlistId: string, trackIndex = 0) => {
+      startSession(null)
+      pendingTrackRef.current = trackIndex
       trackSingleVideo(null)
       const meta = albumMeta(nextAlbum)
       const pending = [
@@ -582,10 +692,9 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
       setProgress(0)
       setRemainingSeconds(null)
       playlistAlbumRef.current = nextAlbum
-      unmatchedAlbumRef.current = nextAlbum
-      openSource({ playlistId })
+      openSource({ playlistId, index: trackIndex })
     },
-    [openSource, trackSingleVideo]
+    [openSource, startSession, trackSingleVideo]
   )
 
   const playAlbumTrack = useCallback(
@@ -609,13 +718,32 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
         return
       }
 
+      const isPlaylist = playlistIdRef.current != null
+      const current = queueRef.current[currentIndexRef.current ?? -1]
+      if (
+        isPlaylist &&
+        albumRef.current?.slug === nextAlbum.slug &&
+        current?.index === trackIndex
+      ) {
+        toggle()
+        return
+      }
+
       const nextQueue = resolveQueue(nextAlbum)
-      const queueIndex = nextQueue.findIndex(
-        (track) => track.index === trackIndex
-      )
+      const youtubePlaylist = albumPlaylistId(nextAlbum)
+      if (!nextQueue.length && youtubePlaylist) {
+        playYouTubePlaylist(nextAlbum, youtubePlaylist, trackIndex)
+        return
+      }
+
+      const isSingleVideo = nextQueue.length === 1 && nextQueue[0]?.index === -1
+      const queueIndex = isSingleVideo
+        ? 0
+        : nextQueue.findIndex((track) => track.index === trackIndex)
       if (queueIndex < 0) return
 
-      const sameAlbum = albumRef.current?.slug === nextAlbum.slug
+      const sameAlbum = !isPlaylist && albumRef.current?.slug === nextAlbum.slug
+      startSession(null)
       if (!sameAlbum) {
         const meta = albumMeta(nextAlbum)
         albumRef.current = meta
@@ -637,16 +765,26 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
         loadedKeyRef.current === sourceKey({ videoId: next.youtubeId }) &&
         playerRef.current
       ) {
-        toggle()
+        // Vídeo único ainda carregando: pula para a faixa assim que der.
+        if (isSingleVideo) pendingTrackRef.current = trackIndex
+        if (!isSingleVideo || !isPlayingRef.current) toggle()
         return
       }
 
-      // index -1 fora de playlist é o vídeo único do álbum.
+      // index -1 é o vídeo único do álbum.
       trackSingleVideo(next.index < 0 ? nextAlbum : null)
-      if (albumPlaylistId(nextAlbum)) unmatchedAlbumRef.current = nextAlbum
+      pendingTrackRef.current = isSingleVideo ? trackIndex : null
       playQueueIndex(queueIndex)
     },
-    [playQueueIndex, resolveQueue, seekToSeconds, toggle, trackSingleVideo]
+    [
+      playQueueIndex,
+      playYouTubePlaylist,
+      resolveQueue,
+      seekToSeconds,
+      startSession,
+      toggle,
+      trackSingleVideo
+    ]
   )
 
   const playAlbum = useCallback(
@@ -660,16 +798,38 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
       }
 
       const first = resolveQueue(nextAlbum)[0]
-      // Faixas casadas (ou vídeo único) tocam pela fila; o resto, pela playlist.
-      if (first && (first.index >= 0 || !albumPlaylistId(nextAlbum))) {
+      // Playlist ainda não aberta não tem fila.
+      if (first) {
         playAlbumTrack(nextAlbum, first.index)
         return
       }
 
       const playlistId = albumPlaylistId(nextAlbum)
-      if (playlistId) playPlaylist(nextAlbum, playlistId)
+      if (playlistId) playYouTubePlaylist(nextAlbum, playlistId)
     },
-    [playAlbumTrack, playPlaylist, resolveQueue, toggle]
+    [playAlbumTrack, playYouTubePlaylist, resolveQueue, toggle]
+  )
+
+  const playPlaylist = useCallback(
+    (playlist: Playlist, index: number) => {
+      const track = playlist.tracks[index]
+      if (!track) return
+      const current = queueRef.current[currentIndexRef.current ?? -1]
+      if (
+        playlistIdRef.current === playlist.id &&
+        current?.trackId === track.id
+      ) {
+        toggle()
+        return
+      }
+
+      startSession(playlist.id)
+      const nextQueue = buildUserPlaylistQueue(playlist)
+      queueRef.current = nextQueue
+      setQueue(nextQueue)
+      playQueueIndex(index)
+    },
+    [playQueueIndex, startSession, toggle]
   )
 
   /** Próximo vídeo da fila (também quando o atual termina). */
@@ -677,6 +837,8 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
     const index = currentIndexRef.current
     if (index == null) return
     if (index >= queueRef.current.length - 1) {
+      // Trecho de um vídeo maior: ele continuaria tocando.
+      if (queueRef.current[index]?.end) playerRef.current?.pause()
       wantPlayingRef.current = false
       setPlayingState(false)
       setProgress(100)
@@ -718,26 +880,18 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
   }, [playQueueIndex, seekToSeconds])
 
   /**
-   * Deixa o vídeo do álbum aberto e parado, para o primeiro toque já sair com
-   * som. Só em telas de toque: no computador o navegador não bloqueia.
+   * Deixa um vídeo aberto e parado, para o primeiro toque já sair com som. Só
+   * em telas de toque: no computador o navegador não bloqueia.
    */
-  const prepareAlbum = useCallback(
-    (nextAlbum: Album) => {
+  const prepareSource = useCallback(
+    (source: PlayerSource) => {
       if (
         currentIndexRef.current != null ||
-        !canPlayAlbum(nextAlbum) ||
+        playerRef.current ||
         !window.matchMedia('(pointer: coarse)').matches
       ) {
         return
       }
-
-      const first = resolveQueue(nextAlbum)[0]
-      const playlistId = albumPlaylistId(nextAlbum)
-      const source: PlayerSource =
-        first && (first.index >= 0 || !playlistId)
-          ? { videoId: first.youtubeId }
-          : { playlistId }
-      if (loadedKeyRef.current === sourceKey(source)) return
 
       void import('plyr').then((mod) => {
         plyrCtorRef.current = mod.default
@@ -746,12 +900,34 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
         createPlayer(source, false)
       })
     },
-    [createPlayer, resolveQueue]
+    [createPlayer]
+  )
+
+  const prepareAlbum = useCallback(
+    (nextAlbum: Album) => {
+      if (!canPlayAlbum(nextAlbum)) return
+      const first = resolveQueue(nextAlbum)[0]
+      const youtubePlaylist = albumPlaylistId(nextAlbum)
+      prepareSource(
+        first ? { videoId: first.youtubeId } : { playlistId: youtubePlaylist }
+      )
+    },
+    [prepareSource, resolveQueue]
+  )
+
+  const preparePlaylist = useCallback(
+    (playlist: Playlist) => {
+      const [first] = playlist.tracks
+      if (first)
+        prepareSource({ videoId: first.youtube_id, start: first.start })
+    },
+    [prepareSource]
   )
 
   useEffect(() => {
     playNextRef.current = advanceQueue
-  }, [advanceQueue])
+    playQueueIndexRef.current = playQueueIndex
+  }, [advanceQueue, playQueueIndex])
 
   // Ao voltar do background / desbloquear, tenta retomar (playback em background
   // com embed YouTube no mobile não é permitido pelo SO/Chrome/Safari).
@@ -830,6 +1006,16 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
     [activeSlug, isPlaying, playAlbum]
   )
 
+  const activeTrackId =
+    (currentIndex != null && queue[currentIndex]?.trackId) || null
+  const activePlaylistTrack = useMemo(
+    () =>
+      playlistId && activeTrackId
+        ? { playlistId, trackId: activeTrackId }
+        : null,
+    [activeTrackId, playlistId]
+  )
+
   const value = useMemo<PlayerState>(
     () => ({
       album,
@@ -841,6 +1027,9 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
       prepareAlbum,
       playAlbum,
       playAlbumTrack,
+      playPlaylist,
+      preparePlaylist,
+      activePlaylistTrack,
       toggle,
       pause,
       playNext,
@@ -862,6 +1051,9 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
       prepareAlbum,
       playAlbum,
       playAlbumTrack,
+      playPlaylist,
+      preparePlaylist,
+      activePlaylistTrack,
       toggle,
       pause,
       playNext,
@@ -887,6 +1079,31 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
   const hasNext =
     chapterPosition < chapters.length - 1 ||
     (currentIndex ?? 0) < queue.length - 1
+
+  const { token } = useAuth()
+  const { open: openAuth } = useAuthUI()
+  /** Faixa escolhida no "+": fica a mesma, ainda que a música avance. */
+  const [trackToSave, setTrackToSave] = useState<PlaylistTrackInput | null>(
+    null
+  )
+
+  const saveTrack = () => {
+    if (!token) {
+      openAuth('login')
+      return
+    }
+    if (!album || !currentTrack?.youtubeId) return
+    const chapter = chapters[chapterPosition]
+    setTrackToSave({
+      album: album.slug,
+      index: chapter?.index ?? currentTrack.index,
+      name: trackName,
+      duration: currentTrack.duration,
+      youtube_id: currentTrack.youtubeId,
+      start: chapter?.start ?? 0,
+      end: chapter?.end ?? 0
+    })
+  }
 
   // Esquerda volta e direita avança.
   const { offset, handlers } = useSwipe({ onLeft: playPrev, onRight: playNext })
@@ -951,6 +1168,16 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
               ) : null}
               <S.MiniButton
                 type="button"
+                title={t.playlists.add}
+                aria-label={t.playlists.add}
+                // Antes de tocar ainda não se sabe qual é a faixa.
+                disabled={!currentTrack?.youtubeId || remainingSeconds == null}
+                onClick={saveTrack}
+              >
+                <Add size={24} />
+              </S.MiniButton>
+              <S.MiniButton
+                type="button"
                 aria-label={t.player.previous}
                 $wideOnly
                 onClick={playPrev}
@@ -981,6 +1208,12 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
           </>
         ) : null}
       </S.PlayerShell>
+      {trackToSave ? (
+        <PlaylistPicker
+          track={trackToSave}
+          onClose={() => setTrackToSave(null)}
+        />
+      ) : null}
     </PlayerContext.Provider>
   )
 }
