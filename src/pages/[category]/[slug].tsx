@@ -1,6 +1,6 @@
 import type { GetStaticPaths, GetStaticProps } from 'next'
 import type { GetAlbumsResponse } from '@/api/Albums/GetAlbums/types'
-import { getMessages, toLocale } from '@/i18n'
+import { getMessages, localizedPath, toLocale } from '@/i18n'
 import CategoryTemplate from '@/templates/Category'
 import {
   fetchAllCategoryPaths,
@@ -82,6 +82,18 @@ export const getStaticProps: GetStaticProps<CategoryPageProps> = async (
     }
 
     const ctxMeta = data.meta?.context
+
+    // Gênero unido a outro: a API responde com o que ficou.
+    if (ctxMeta?.slug && ctxMeta.type === category && ctxMeta.slug !== slug) {
+      return {
+        redirect: {
+          destination: localizedPath(`/${category}/${ctxMeta.slug}`, locale),
+          permanent: true
+        },
+        revalidate: 3600
+      }
+    }
+
     const title = ctxMeta
       ? t.seo.categoryTitle(category, ctxMeta.title)
       : `${slug} | ${t.siteName}`
