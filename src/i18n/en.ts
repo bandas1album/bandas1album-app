@@ -63,6 +63,7 @@ export const en: Messages = {
     cardAlt: (title, artist) => `Album ${title} by ${artist}`,
     description: (title) => `About the album “${title}”`,
     credits: 'Credits',
+    similar: 'Similar albums',
     tracklist: 'Tracklist',
     play: (title) => `Play ${title}`,
     pause: (title) => `Pause ${title}`,
@@ -77,6 +78,11 @@ export const en: Messages = {
     listened: 'Mark as listened',
     unlistened: 'Unmark as listened',
     showComments: 'Show comments'
+  },
+  notFound: {
+    title: 'Page not found',
+    text: 'This page doesn’t exist or has moved. How about discovering an album?',
+    home: 'Go to the home page'
   },
   header: {
     openNumbers: 'Show numbers',

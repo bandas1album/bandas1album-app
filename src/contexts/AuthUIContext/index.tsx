@@ -66,13 +66,12 @@ export const AuthUIProvider = ({ children }: { children: React.ReactNode }) => {
     open('reset')
 
     // Drop reset secrets from the URL (history + analytics) after capturing.
-    const nextQuery = { ...router.query }
+    // Usa o endereço visível: a home é servida por uma rota interna.
+    const url = new URL(router.asPath, window.location.origin)
     for (const q of RESET_QUERY_KEYS) {
-      delete nextQuery[q]
+      url.searchParams.delete(q)
     }
-    router.replace({ pathname: router.pathname, query: nextQuery }, undefined, {
-      shallow: true
-    })
+    router.replace(url.pathname + url.search, undefined, { shallow: true })
   }, [open, router])
 
   useEffect(() => {

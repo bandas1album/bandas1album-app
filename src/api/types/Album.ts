@@ -68,4 +68,6 @@ export type Album = {
   spotify_embed?: string | null
   tracklist?: AlbumTrack[]
   credits?: AlbumCredit[]
+  /** Sugestões da página do álbum, do mais parecido para o menos. */
+  similar?: Album[]
 }

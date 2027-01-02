@@ -83,7 +83,7 @@ export const getStaticProps: GetStaticProps<CategoryPageProps> = async (
 
     const ctxMeta = data.meta?.context
     const title = ctxMeta
-      ? t.seo.categoryTitle(category, ctxMeta.title, ctxMeta.page)
+      ? t.seo.categoryTitle(category, ctxMeta.title)
       : `${slug} | ${t.siteName}`
 
     const description = getCategorySeoDescription(data.meta)

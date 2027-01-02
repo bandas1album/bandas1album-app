@@ -52,6 +52,7 @@ export const es: Messages = {
     cardAlt: (title, artist) => `Álbum ${title} de ${artist}`,
     description: (title) => `Sobre el álbum “${title}”`,
     credits: 'Créditos',
+    similar: 'Álbumes parecidos',
     tracklist: 'Lista de canciones',
     play: (title) => `Reproducir ${title}`,
     pause: (title) => `Pausar ${title}`,
@@ -66,6 +67,11 @@ export const es: Messages = {
     listened: 'Marcar como escuchado',
     unlistened: 'Desmarcar como escuchado',
     showComments: 'Ver comentarios'
+  },
+  notFound: {
+    title: 'Página no encontrada',
+    text: 'Esta página no existe o cambió de lugar. ¿Qué tal si descubres un álbum?',
+    home: 'Ir al inicio'
   },
   header: {
     openNumbers: 'Ver números',

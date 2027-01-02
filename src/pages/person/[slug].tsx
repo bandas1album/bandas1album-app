@@ -2,10 +2,7 @@ import type { GetStaticPaths, GetStaticProps } from 'next'
 import type { GetAlbumsResponse } from '@/api/Albums/GetAlbums/types'
 import { getMessages, toLocale } from '@/i18n'
 import CategoryTemplate from '@/templates/Category'
-import {
-  fetchAllPersonSlugs,
-  fetchCategoryFirstPage
-} from '@/lib/seo/serverAlbum'
+import { fetchCategoryFirstPage } from '@/lib/seo/serverAlbum'
 import { getCategorySeoDescription } from '@/lib/seo/listingMeta'
 
 export type PersonPageProps = {
@@ -33,18 +30,11 @@ export default function PagePerson({
   )
 }
 
-export const getStaticPaths: GetStaticPaths = async () => {
-  try {
-    const slugs = await fetchAllPersonSlugs()
-    return {
-      paths: slugs.map((slug) => ({ params: { slug } })),
-      fallback: 'blocking'
-    }
-  } catch (e) {
-    console.error('[person paths]', e)
-    return { paths: [], fallback: 'blocking' }
-  }
-}
+// São milhares de pessoas: cada página nasce na primeira visita.
+export const getStaticPaths: GetStaticPaths = () => ({
+  paths: [],
+  fallback: 'blocking'
+})
 
 export const getStaticProps: GetStaticProps<PersonPageProps> = async (ctx) => {
   const slug = ctx.params?.slug
@@ -70,11 +60,7 @@ export const getStaticProps: GetStaticProps<PersonPageProps> = async (ctx) => {
       return { notFound: true, revalidate: 300 }
     }
 
-    const title = getMessages(locale).seo.categoryTitle(
-      'person',
-      ctxMeta.title,
-      ctxMeta.page
-    )
+    const title = getMessages(locale).seo.categoryTitle('person', ctxMeta.title)
     const description = getCategorySeoDescription(data.meta)
 
     return {

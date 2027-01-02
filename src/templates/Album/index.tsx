@@ -19,6 +19,7 @@ import {
 } from '@/lib/seo/structuredData'
 import AlbumDescription from './AlbumDescription'
 import AlbumCredits from './AlbumCredits'
+import AlbumSimilar from './AlbumSimilar'
 import AlbumSpotifyEmbed from './AlbumSpotifyEmbed'
 import dynamic from 'next/dynamic'
 
@@ -115,6 +116,7 @@ export default function AlbumTemplate(data: Album) {
         {data?.tracklist && (
           <AlbumTracklist album={data} list={data?.tracklist} />
         )}
+        {data?.similar?.length ? <AlbumSimilar albums={data.similar} /> : null}
         <DisqusComments
           slug={data?.slug}
           id={data?.slug}

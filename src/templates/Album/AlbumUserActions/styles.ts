@@ -3,8 +3,8 @@ import styled from 'styled-components'
 
 export const Actions = styled.aside`
   position: absolute;
-  top: 80px;
-  right: 16px;
+  top: 16px;
+  right: 12px;
   z-index: 4;
   display: flex;
   align-items: flex-end;

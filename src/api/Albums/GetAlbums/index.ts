@@ -20,7 +20,7 @@ export const toAlbumsInfiniteData = (
 })
 
 const getAlbums = async (
-  { pageParam, per_page, order, order_by, taxonomy }: PaginationParams,
+  { pageParam, per_page, order, order_by, seed, taxonomy }: PaginationParams,
   locale: Locale
 ) => {
   const params = new URLSearchParams({
@@ -30,6 +30,7 @@ const getAlbums = async (
     order_by: String(order_by),
     order: String(order)
   })
+  if (seed) params.set('seed', String(seed))
   if (taxonomy?.category && taxonomy?.slug) {
     params.set('category', taxonomy.category)
     params.set('slug', taxonomy.slug)
@@ -51,6 +52,7 @@ export const albumsListQueryKey = (params: PaginationParams, locale: Locale) =>
       per_page: params.per_page,
       order: params.order,
       order_by: params.order_by,
+      seed: params.seed ?? null,
       taxonomy: params.taxonomy
         ? {
             category: params.taxonomy.category,

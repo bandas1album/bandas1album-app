@@ -20,7 +20,8 @@ export default function PageHeader({
   hideBack,
   image,
   imageAlt,
-  insights
+  insights,
+  languagePath
 }: {
   children: React.ReactNode
   hideBack?: boolean
@@ -28,6 +29,8 @@ export default function PageHeader({
   imageAlt?: string
   /** Página com números do acervo: o título abre um painel com eles. */
   insights?: InsightsScope
+  /** Destino da troca de idioma; sem isto, a própria página. */
+  languagePath?: string
 }) {
   const t = useMessages()
   const panelId = useId()
@@ -66,7 +69,7 @@ export default function PageHeader({
           title
         )}
       </HeaderTitle>
-      <LanguageSwitch />
+      <LanguageSwitch path={languagePath} />
     </Header>
   )
 

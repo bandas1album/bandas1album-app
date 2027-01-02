@@ -6,7 +6,7 @@ export const MenuNav = styled.nav`
   display: flex;
   flex-direction: column;
   max-height: calc(100vh - 80px - 32px);
-  padding: 24px 24px 56px;
+  padding: 24px 24px 0;
   border-radius: 16px 16px 0 0;
   background-color: var(--color-primary-700);
   box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
@@ -116,58 +116,43 @@ export const MenuShortcut = styled(Button)`
   }
 `
 
+/* Fica na faixa ao lado do logo da tab bar (40px) e não rola com o menu. */
 export const MenuFooter = styled.footer`
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 8px;
-  margin: 16px auto 0;
-  line-height: 16px;
-  text-align: center;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: 40px;
+  margin: 16px -24px 0;
+  padding: 0 24px;
+  background-color: var(--color-primary-700);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-primary-300);
+  white-space: nowrap;
 
-  strong {
-    font-size: 12px;
-    color: var(--color-light);
+  small {
+    font-size: inherit;
   }
 
   a {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    color: var(--color-light);
-    text-decoration: none;
-    font-size: 12px;
-    font-weight: 600;
-
-    svg {
-      width: 16px;
-    }
-  }
-
-  ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  li {
-    display: inline-block;
-    font-size: 12px;
-    font-weight: 500;
-
-    &:not(:last-child) {
-      margin-right: 8px;
-    }
-  }
-
-  a {
-    color: var(--color-primary-300);
+    padding: 12px 0;
+    color: inherit;
     text-decoration: none;
 
     &:hover {
       color: var(--color-light);
       text-decoration: underline;
+    }
+  }
+
+  /* No celular só o ano cabe ao lado do logo. */
+  span {
+    @media (max-width: 639px) {
+      display: none;
     }
   }
 `

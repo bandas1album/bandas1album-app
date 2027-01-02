@@ -72,8 +72,12 @@ export default function CategoryTemplate({
   const path = initialSeo?.canonicalPath ?? `/${category}/${slug}`
 
   const pageTitle = meta?.context?.title
-    ? t.seo.categoryTitle(category, meta.context.title, meta.context.page)
+    ? t.seo.categoryTitle(category, meta.context.title)
     : initialSeo?.title ?? t.siteName
+
+  // Pessoa com um álbum só repete o que já está na página dele.
+  const isThinPage =
+    category === 'person' && (meta?.pagination?.total_items ?? 0) < 2
 
   const pageDescription = getCategorySeoDescription(meta)
   const personImage = meta?.context?.image || null
@@ -135,6 +139,7 @@ export default function CategoryTemplate({
         title={pageTitle}
         description={pageDescription}
         canonical={canonicalUrl}
+        noindex={isThinPage}
         languageAlternates={languageAlternates(path)}
         openGraph={{
           url: canonicalUrl,

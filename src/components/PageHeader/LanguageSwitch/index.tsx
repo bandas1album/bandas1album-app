@@ -5,7 +5,7 @@ import { LOCALES, getMessages, useLocale } from '@/i18n'
 import * as S from './styles'
 
 /** Troca o idioma sem sair da página em que a pessoa está. */
-export default function LanguageSwitch() {
+export default function LanguageSwitch({ path }: { path?: string }) {
   const current = useLocale()
   const { asPath } = useRouter()
   const listId = useId()
@@ -54,7 +54,7 @@ export default function LanguageSwitch() {
           return (
             <li key={locale}>
               <Link
-                href={asPath}
+                href={path ?? asPath}
                 locale={locale}
                 prefetch={false}
                 hrefLang={lang}

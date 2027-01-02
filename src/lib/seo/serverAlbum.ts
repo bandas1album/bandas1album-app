@@ -36,9 +36,11 @@ async function fetchAlbumsPage(page: number): Promise<GetAlbumsResponse> {
 
 async function fetchMenuPage(
   type: string,
-  page: number
+  page: number,
+  filters?: Record<string, string>
 ): Promise<GetMenuResponse> {
   const params = new URLSearchParams({
+    ...filters,
     type,
     page: String(page),
     per_page: '50'
@@ -50,14 +52,16 @@ async function fetchMenuPage(
 
 /** First page of the home album listing (matches client list params). */
 export async function fetchAlbumsFirstPage(
-  locale: Locale
+  locale: Locale,
+  seed: number
 ): Promise<GetAlbumsResponse> {
   const params = new URLSearchParams({
     lang: locale,
     page: '1',
     per_page: '30',
     order_by: 'date',
-    order: 'DESC'
+    order: 'DESC',
+    seed: String(seed)
   })
   const res = await fetchWithRetry(`${apiBaseUrl}/api/albums?${params}`)
   if (!res.ok) throw new Error(`Albums list failed: ${res.status}`)
@@ -103,13 +107,18 @@ async function fetchAllAlbumPages(): Promise<GetAlbumsResponse[]> {
   return [first, ...rest]
 }
 
-async function fetchAllMenuPages(type: string): Promise<GetMenuResponse[]> {
-  const first = await fetchMenuPage(type, 1)
+async function fetchAllMenuPages(
+  type: string,
+  filters?: Record<string, string>
+): Promise<GetMenuResponse[]> {
+  const first = await fetchMenuPage(type, 1, filters)
   const totalPages = first.meta?.pagination?.total_pages ?? 1
   if (totalPages <= 1) return [first]
 
   const rest = await Promise.all(
-    Array.from({ length: totalPages - 1 }, (_, i) => fetchMenuPage(type, i + 2))
+    Array.from({ length: totalPages - 1 }, (_, i) =>
+      fetchMenuPage(type, i + 2, filters)
+    )
   )
   return [first, ...rest]
 }
@@ -192,14 +201,18 @@ export async function fetchAllCategoryPaths(): Promise<
   return paths
 }
 
-/** Collect person slugs for ISR paths. */
-export async function fetchAllPersonSlugs(): Promise<string[]> {
+/**
+ * Pessoas com mais de um álbum: só as páginas delas vão para o sitemap. Quem
+ * tem um álbum só repetiria o que já está na página dele.
+ */
+async function fetchIndexablePersonSlugs(): Promise<string[]> {
   try {
-    const pages = await fetchAllMenuPages('person')
+    const pages = await fetchAllMenuPages('person', { min_albums: '2' })
     const slugs: string[] = []
     for (const body of pages) {
       for (const item of body.data ?? []) {
-        if (item?.slug) slugs.push(item.slug)
+        // A contagem também é conferida aqui: a API antiga ignora o filtro.
+        if (item?.slug && (item.count ?? 0) > 1) slugs.push(item.slug)
       }
     }
     return slugs
@@ -217,7 +230,7 @@ export async function collectSitemapPaths(): Promise<SitemapUrl[]> {
       fetchAllMenuPages('genre'),
       fetchAllMenuPages('country'),
       fetchAllMenuPages('released'),
-      fetchAllPersonSlugs()
+      fetchIndexablePersonSlugs()
     ])
 
   return [

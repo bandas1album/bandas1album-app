@@ -78,6 +78,7 @@ export const AlbumUserActions = ({ id, albumSlug }: TAlbumUserActions) => {
   return (
     <S.Actions>
       <S.ActionButton
+        aria-label={isFavorited?.active ? t.album.unfavorite : t.album.favorite}
         $active={!!isFavorited?.active}
         disabled={false}
         onClick={() => doFavorite()}
@@ -88,6 +89,7 @@ export const AlbumUserActions = ({ id, albumSlug }: TAlbumUserActions) => {
         </span>
       </S.ActionButton>
       <S.ActionButton
+        aria-label={isListened?.active ? t.album.unlistened : t.album.listened}
         $active={!!isListened?.active}
         disabled={false}
         onClick={() => doListened()}

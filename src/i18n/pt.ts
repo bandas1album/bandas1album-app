@@ -8,6 +8,31 @@ const roles: Record<string, string> = {
   other: 'Outro'
 }
 
+const COUNTRY_PREPOSITION: Record<string, string> = {
+  Brasil: 'do',
+  Canadá: 'do',
+  Chile: 'do',
+  Cuba: 'de',
+  'Estados Unidos': 'dos',
+  Japão: 'do',
+  México: 'do',
+  'País de Gales': 'do',
+  Peru: 'do',
+  Uruguai: 'do'
+}
+
+const fromCountry = (title: string) =>
+  `${
+    COUNTRY_PREPOSITION[title] ?? (title.endsWith('a') ? 'da' : 'de')
+  } ${title}`
+
+const CATEGORY_TITLES: Record<string, (title: string) => string> = {
+  genre: (title) => `Bandas de ${title} com apenas um álbum`,
+  country: (title) => `Bandas ${fromCountry(title)} com apenas um álbum`,
+  year: (title) => `Bandas de ${title} com apenas um álbum`,
+  person: (title) => `${title}: álbuns e créditos`
+}
+
 export const pt = {
   lang: 'pt-BR',
   languageName: 'Português',
@@ -21,8 +46,8 @@ export const pt = {
       'Bandas e artistas que lançaram apenas um álbum | Bandas 1 Álbum',
     homeDescription:
       'O projeto Bandas 1 Álbum eterniza bandas e artistas que lançaram apenas um álbum na carreira.',
-    categoryTitle: (_type: string, title: string, page: string) =>
-      `${title} ‹ ${page} | Bandas 1 Álbum`,
+    categoryTitle: (type: string, title: string): string =>
+      `${CATEGORY_TITLES[type]?.(title) ?? title} | Bandas 1 Álbum`,
     coverAlt: (title: string, artist: string) =>
       `Capa do álbum ${title} de ${artist}`,
     personAlt: 'Pessoa'
@@ -48,6 +73,7 @@ export const pt = {
     cardAlt: (title: string, artist: string) => `Álbum ${title} de ${artist}`,
     description: (title: string) => `Descrição do álbum “${title}”`,
     credits: 'Créditos',
+    similar: 'Álbuns parecidos',
     tracklist: 'Lista de faixas',
     play: (title: string) => `Tocar ${title}`,
     pause: (title: string) => `Pausar ${title}`,
@@ -62,6 +88,11 @@ export const pt = {
     listened: 'Marcar como ouvido',
     unlistened: 'Desmarcar como ouvido',
     showComments: 'Ver comentários'
+  },
+  notFound: {
+    title: 'Página não encontrada',
+    text: 'Esta página não existe ou mudou de lugar. Que tal descobrir um álbum?',
+    home: 'Ir para o início'
   },
   header: {
     openNumbers: 'Ver números',

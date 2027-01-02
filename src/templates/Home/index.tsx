@@ -7,7 +7,7 @@ import {
   useGetAlbums
 } from '@/api/Albums/GetAlbums'
 import type { GetAlbumsResponse } from '@/api/Albums/GetAlbums/types'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import PageHeader from '@/components/PageHeader'
 import { useInfiniteScrollLoadMore } from '@/hooks/useInfiniteScrollLoadMore'
 import { getMessages, useLocale, type Locale } from '@/i18n'
@@ -22,6 +22,22 @@ import {
 
 export type HomeTemplateProps = {
   initialPage: GetAlbumsResponse
+  seed: number
+}
+
+/**
+ * Sorteio em uso, por idioma. Voltar de um álbum recebe outra versão da home,
+ * mas a lista continua a mesma; só recarregar a página sorteia de novo.
+ */
+const shownHomes = new Map<Locale, HomeTemplateProps>()
+
+const keepShownHome = (locale: Locale, home: HomeTemplateProps) => {
+  // No servidor o Map seria compartilhado entre visitas.
+  if (typeof window === 'undefined') return home
+  const shown = shownHomes.get(locale)
+  if (shown) return shown
+  shownHomes.set(locale, home)
+  return home
 }
 
 const buildSiteJsonLd = (locale: Locale) => {
@@ -46,8 +62,9 @@ const buildSiteJsonLd = (locale: Locale) => {
   }
 }
 
-export default function HomeTemplate({ initialPage }: HomeTemplateProps) {
+export default function HomeTemplate(props: HomeTemplateProps) {
   const locale = useLocale()
+  const [{ initialPage, seed }] = useState(() => keepShownHome(locale, props))
   const t = getMessages(locale)
   const url = pageUrl('/', locale)
   const loadMoreRef = useRef<HTMLDivElement | null>(null)
@@ -56,9 +73,10 @@ export default function HomeTemplate({ initialPage }: HomeTemplateProps) {
     fetchNextPage,
     isFetchingNextPage,
     hasNextPage
-  } = useGetAlbums(HOME_ALBUMS_PARAMS, {
-    initialData: toAlbumsInfiniteData(initialPage)
-  })
+  } = useGetAlbums(
+    { ...HOME_ALBUMS_PARAMS, seed },
+    { initialData: toAlbumsInfiniteData(initialPage) }
+  )
 
   useInfiniteScrollLoadMore(loadMoreRef, {
     hasNextPage: hasNextPage ?? false,
@@ -112,7 +130,7 @@ export default function HomeTemplate({ initialPage }: HomeTemplateProps) {
         }}
       />
       <>
-        <PageHeader hideBack={true} insights={{}}>
+        <PageHeader hideBack={true} insights={{}} languagePath="/">
           {t.siteName}
         </PageHeader>
         <ListAlbums
