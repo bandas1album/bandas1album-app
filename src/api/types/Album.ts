@@ -16,7 +16,6 @@ export type AlbumLinks = {
   spotify: string
   youtube: string
   wikipedia: string
-  download: string
 }
 
 export type AlbumTrack = {

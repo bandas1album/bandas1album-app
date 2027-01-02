@@ -25,7 +25,6 @@ import {
   WikipediaW,
   Youtube
 } from '@styled-icons/fa-brands'
-import { Download } from '@styled-icons/ionicons-outline'
 import Link from 'next/link'
 import { decodeBrokenUnicode } from '@/utils/decodeUnicode'
 import { safeExternalUrl } from '@/utils/safeExternalUrl'
@@ -57,7 +56,6 @@ type SocialLink = {
 const SOCIAL_LINKS: SocialLink[] = [
   { key: 'amazon', title: 'Amazon', icon: <Cart /> },
   { key: 'deezer', title: 'Deezer', icon: <Deezer /> },
-  { key: 'download', title: 'Download', icon: <Download /> },
   { key: 'lastfm', title: 'Last.fm', icon: <Lastfm /> },
   { key: 'spotify', title: 'Spotify', icon: <Spotify /> },
   { key: 'youtube', title: 'YouTube', icon: <Youtube /> },
