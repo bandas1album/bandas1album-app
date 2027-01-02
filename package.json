@@ -1,6 +1,6 @@
 {
   "name": "bandas1album-app",
-  "version": "2.0.15",
+  "version": "4.2.0",
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",

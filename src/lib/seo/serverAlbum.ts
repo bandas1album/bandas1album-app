@@ -235,6 +235,7 @@ export async function collectSitemapPaths(): Promise<SitemapUrl[]> {
 
   return [
     { url: '/', changefreq: 'daily', priority: 1 },
+    { url: '/changelog', changefreq: 'weekly', priority: 0.3 },
     ...albumPagesToSitemapUrls(albumPages),
     ...menuPagesToSitemapUrls(genrePages, 'genre'),
     ...menuPagesToSitemapUrls(countryPages, 'country'),

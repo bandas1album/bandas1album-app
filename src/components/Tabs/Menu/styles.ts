@@ -205,7 +205,26 @@ export const MenuFooter = styled.footer`
     }
   }
 
-  /* No celular só o ano cabe ao lado do logo. */
+  div {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  /* No celular só isto cabe ao lado do logo: o ano e, acima, as novidades. */
+  @media (max-width: 639px) {
+    div {
+      flex-direction: column-reverse;
+      align-items: flex-start;
+      gap: 0;
+      line-height: 1.4;
+    }
+
+    div a {
+      padding: 0;
+    }
+  }
+
   span {
     @media (max-width: 639px) {
       display: none;

@@ -59,7 +59,7 @@ const nextConfig = {
         // Old album URLs were /{slug}. Only redirect album-like slugs so static
         // files (sitemap.xml, robots.txt, sw.js, etc.) are not caught.
         source:
-          '/:slug((?!album|genre|country|year|genero|api|_next|favicon|undefined|sitemap)[a-zA-Z0-9][a-zA-Z0-9_-]*)',
+          '/:slug((?!changelog|album|genre|country|year|genero|api|_next|favicon|undefined|sitemap)[a-zA-Z0-9][a-zA-Z0-9_-]*)',
         destination: '/album/:slug',
         permanent: true
       }

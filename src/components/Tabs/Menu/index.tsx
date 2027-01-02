@@ -180,9 +180,12 @@ export default function TabsMenu({ onClose }: TabsMenuProps) {
       </MenuSocial>
 
       <MenuFooter>
-        <small>
-          <span>{t.siteName} </span>© 2021-{year}
-        </small>
+        <div>
+          <small>
+            <span>{t.siteName} </span>© 2021-{year}
+          </small>
+          <Link href="/changelog">{t.changelog.title}</Link>
+        </div>
         <Link href="/about/privacy">{t.common.privacy}</Link>
       </MenuFooter>
     </MenuNav>

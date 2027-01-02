@@ -197,6 +197,16 @@ export const en: Messages = {
     play: (name) => `Play ${name}`,
     pause: (name) => `Pause ${name}`
   },
+  changelog: {
+    title: 'Changelog',
+    description:
+      'What changed on Bandas 1 Álbum, version by version, since the first commit.',
+    intro:
+      'What was built, improved and fixed in each version, since the first commit in May 2021.',
+    added: 'New',
+    improved: 'Improved',
+    fixed: 'Fixed'
+  },
   userAlbums: {
     favoritedTitle: 'My favorites',
     favoritedEmpty:

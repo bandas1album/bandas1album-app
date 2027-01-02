@@ -208,6 +208,16 @@ export const pt = {
     play: (name: string) => `Tocar ${name}`,
     pause: (name: string) => `Pausar ${name}`
   },
+  changelog: {
+    title: 'Novidades',
+    description:
+      'O que mudou no Bandas 1 Álbum, versão por versão, desde o primeiro commit.',
+    intro:
+      'O que foi criado, melhorado e corrigido em cada versão, desde o primeiro commit, em maio de 2021.',
+    added: 'Novo',
+    improved: 'Melhorado',
+    fixed: 'Corrigido'
+  },
   userAlbums: {
     favoritedTitle: 'Meus favoritos',
     favoritedEmpty:
