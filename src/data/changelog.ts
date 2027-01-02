@@ -20,6 +20,18 @@ export type Release = {
  */
 export const changelog: Release[] = [
   {
+    version: '4.2.2',
+    date: '2027-01-02',
+    title: text('Links de compra', 'Purchase links', 'Enlaces de compra'),
+    improved: [
+      text(
+        'Os links de compra passaram por uma revisão geral: agora só levam à Amazon e ao Mercado Livre.',
+        'Purchase links went through a full review: they now lead only to Amazon and Mercado Livre.',
+        'Los enlaces de compra pasaron por una revisión general: ahora solo llevan a Amazon y Mercado Livre.'
+      )
+    ]
+  },
+  {
     version: '4.2.1',
     date: '2027-01-02',
     title: text(

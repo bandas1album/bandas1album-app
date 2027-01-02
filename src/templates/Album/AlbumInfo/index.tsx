@@ -63,6 +63,12 @@ const SOCIAL_LINKS: SocialLink[] = [
   { key: 'wikipedia', title: 'Wikipedia', icon: <WikipediaW /> }
 ]
 
+/** O campo `amazon` guarda o link de compra, que também pode ser do Mercado Livre. */
+const isMercadoLivre = (href: string) =>
+  /^https?:\/\/(meli\.la|([a-z0-9-]+\.)*mercadoli[vb]re\.com(\.[a-z]{2})?)\//i.test(
+    href
+  )
+
 export default function AlbumInfo({
   album,
   title,
@@ -119,7 +125,7 @@ export default function AlbumInfo({
                   target="_blank"
                   rel="noopener noreferrer"
                   href={href}
-                  title={linkTitle}
+                  title={isMercadoLivre(href) ? 'Mercado Livre' : linkTitle}
                 >
                   {icon}
                 </InfosLink>
