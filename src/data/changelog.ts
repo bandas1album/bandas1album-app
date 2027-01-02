@@ -20,6 +20,22 @@ export type Release = {
  */
 export const changelog: Release[] = [
   {
+    version: '4.2.3',
+    date: '2027-01-02',
+    title: text(
+      'Carrosséis alinhados',
+      'Aligned carousels',
+      'Carruseles alineados'
+    ),
+    fixed: [
+      text(
+        'No celular, os carrosséis de créditos e de álbuns parecidos agora começam alinhados à margem da página.',
+        'On phones, the credits and similar albums carousels now start aligned with the page margin.',
+        'En el celular, los carruseles de créditos y de álbumes similares ahora empiezan alineados al margen de la página.'
+      )
+    ]
+  },
+  {
     version: '4.2.2',
     date: '2027-01-02',
     title: text('Links de compra', 'Purchase links', 'Enlaces de compra'),

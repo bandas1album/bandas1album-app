@@ -48,7 +48,7 @@ export const Caption = styled(Link)`
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 8px 8px 0;
+  padding: 8px 0 0;
   font-size: 14px;
   color: inherit;
   text-decoration: none;
