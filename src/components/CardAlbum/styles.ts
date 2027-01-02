@@ -31,7 +31,8 @@ export const Card = styled.article`
     transition: 0.2s background-color ease;
   }
 
-  &:hover::after {
+  &:hover::after,
+  ${CardWrapper}[data-active] &::after {
     background-color: rgba(0, 0, 0, 0.25);
   }
 `
@@ -97,7 +98,7 @@ export const CardInfo = styled.div`
     transition: 0.25s ease;
     transition-property: opacity, transform;
 
-    ${CardWrapper}:hover &, ${CardWrapper}:focus-within & {
+    ${CardWrapper}:hover &, ${CardWrapper}:focus-within &, ${CardWrapper}[data-active] & {
       opacity: 1;
       transform: none;
     }
@@ -119,6 +120,22 @@ export const CardInfo = styled.div`
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;
+  }
+`
+
+/** Progresso da faixa, na borda de baixo do álbum que está no player. */
+export const CardProgress = styled.div`
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  height: 4px;
+  background-color: rgba(0, 0, 0, 0.5);
+
+  span {
+    display: block;
+    height: 100%;
+    background-color: var(--color-warning-500);
+    transform-origin: left;
   }
 `
 
@@ -150,7 +167,7 @@ export const CardPlay = styled(Button)`
     transform: translateY(8px);
     transition-property: opacity, transform;
 
-    ${CardWrapper}:hover &, ${CardWrapper}:focus-within & {
+    ${CardWrapper}:hover &, ${CardWrapper}:focus-within &, ${CardWrapper}[data-active] & {
       opacity: 1;
       transform: none;
     }

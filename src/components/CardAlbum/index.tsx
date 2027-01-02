@@ -1,5 +1,5 @@
 import { Pause, Play } from '@styled-icons/ionicons-solid'
-import { canPlayAlbum, useCoverPlay } from '@/contexts/PlayerContext'
+import { canPlayAlbum, useCoverPlay, usePlayer } from '@/contexts/PlayerContext'
 import { useMessages } from '@/i18n'
 import { Album } from '@/api/types/Album'
 import {
@@ -8,6 +8,7 @@ import {
   CardInfo,
   CardLink,
   CardPlay,
+  CardProgress,
   CardTitle,
   CardWrapper
 } from './styles'
@@ -30,16 +31,28 @@ const PlayButton = ({ album }: { album: Album }) => {
   )
 }
 
+/** À parte para só o álbum tocando acompanhar o tempo, e não a lista toda. */
+const PlayingProgress = () => {
+  const { progress } = usePlayer()
+  return (
+    <CardProgress aria-hidden="true">
+      <span style={{ transform: `scaleX(${progress / 100})` }} />
+    </CardProgress>
+  )
+}
+
 const CardAlbum = (album: Album) => {
   const { artist, cover, cover_card, slug, title } = album
   const details = [album.released?.slice(0, 4), album.country?.title]
     .filter(Boolean)
     .join(' · ')
   const t = useMessages()
+  const { activeSlug } = useCoverPlay()
+  const isActive = Boolean(slug) && activeSlug === slug
   if (!slug) return null
 
   return (
-    <CardWrapper>
+    <CardWrapper data-active={isActive || undefined}>
       <CardLink prefetch={false} href={`/album/${slug}`}>
         <Card>
           <CardImage>
@@ -70,6 +83,7 @@ const CardAlbum = (album: Album) => {
               {details ? <span>{details}</span> : null}
             </CardInfo>
           ) : null}
+          {isActive ? <PlayingProgress /> : null}
         </Card>
       </CardLink>
       {canPlayAlbum(album) ? <PlayButton album={album} /> : null}
