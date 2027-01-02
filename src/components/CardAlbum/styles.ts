@@ -79,43 +79,52 @@ export const CardTitle = styled.figcaption`
   }
 `
 
-/* Sobe por dentro da capa, sem ocupar espaço: os outros álbuns não se mexem. */
+/*
+ * Sobe por dentro da capa, sem ocupar espaço: os outros álbuns não se mexem.
+ * No toque, só aparece no álbum que está no player.
+ */
 export const CardInfo = styled.div`
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
   display: none;
+  flex-direction: column;
+  gap: 2px;
+  padding: 48px 64px 12px 12px;
+  color: var(--color-light);
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.85) 60%);
 
   ${MOUSE} {
-    position: absolute;
-    inset: auto 0 0;
-    z-index: 1;
     display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding: 48px 64px 12px 12px;
-    color: var(--color-light);
-    background: linear-gradient(transparent, rgba(0, 0, 0, 0.85) 60%);
     opacity: 0;
     transform: translateY(24px);
     transition: 0.25s ease;
     transition-property: opacity, transform;
 
-    ${CardWrapper}:hover &, ${CardWrapper}:focus-within &, ${CardWrapper}[data-active] & {
+    ${CardWrapper}:hover &, ${CardWrapper}:focus-within & {
       opacity: 1;
       transform: none;
     }
+  }
 
-    strong,
-    span {
-      display: -webkit-box;
-      -webkit-box-orient: vertical;
-      -webkit-line-clamp: 2;
-      overflow: hidden;
-      font-size: 0.75rem;
-      line-height: 1.3;
-    }
+  ${CardWrapper}[data-active] & {
+    display: flex;
+    opacity: 1;
+    transform: none;
+  }
 
-    strong {
-      font-size: 0.875rem;
-    }
+  strong,
+  span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font-size: 0.75rem;
+    line-height: 1.3;
+  }
+
+  strong {
+    font-size: 0.875rem;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -167,7 +176,7 @@ export const CardPlay = styled(Button)`
     transform: translateY(8px);
     transition-property: opacity, transform;
 
-    ${CardWrapper}:hover &, ${CardWrapper}:focus-within &, ${CardWrapper}[data-active] & {
+    ${CardWrapper}:hover &, ${CardWrapper}:focus-within & {
       opacity: 1;
       transform: none;
     }
@@ -175,6 +184,12 @@ export const CardPlay = styled(Button)`
     ${CardWrapper} &&:hover {
       transform: scale(1.06);
     }
+  }
+
+  ${CardWrapper}[data-active] & {
+    display: flex;
+    opacity: 1;
+    transform: none;
   }
 
   &:focus-visible {
