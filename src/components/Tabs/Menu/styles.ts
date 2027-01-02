@@ -1,4 +1,5 @@
-import { css, styled } from 'styled-components'
+import { styled } from 'styled-components'
+import { Button } from '@/styles/resets'
 
 export const MenuNav = styled.nav`
   overflow-y: auto;
@@ -60,7 +61,7 @@ export const Submenu = styled.ul<{ $loading: boolean }>`
   }
 `
 
-const menuPill = css`
+export const MenuTitle = styled.summary`
   position: relative;
   z-index: 1;
   display: flex;
@@ -82,19 +83,31 @@ const menuPill = css`
   }
 `
 
-export const MenuTitle = styled.summary`
-  ${menuPill}
+export const MenuShortcuts = styled.div`
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
 `
 
-export const MenuAction = styled.button`
-  ${menuPill}
-  flex: none;
-  border: 0;
-  font-family: inherit;
-  font-size: inherit;
+/** Ações do menu: atalhos discretos, sem a pílula usada na navegação. */
+export const MenuShortcut = styled(Button)`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-light);
+
+  svg {
+    width: 24px;
+  }
 
   &:hover {
-    background-color: var(--color-primary-400);
+    color: var(--color-primary-200);
   }
 
   &:disabled {
@@ -168,8 +181,6 @@ export const MenuSocial = styled.ul`
   margin: 16px 0 0;
   padding: 8px 0;
   list-style: none;
-  background-color: var(--color-primary-500);
-  border-radius: 20px;
   gap: 24px;
 
   a {

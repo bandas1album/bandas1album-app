@@ -1,8 +1,9 @@
 import {
-  MenuAction,
   MenuFooter,
   MenuList,
   MenuNav,
+  MenuShortcut,
+  MenuShortcuts,
   MenuSocial,
   MenuTitle,
   Submenu
@@ -15,6 +16,7 @@ import {
   PersonCircle,
   Shuffle
 } from '@styled-icons/ionicons-outline'
+import Explore from './Explore'
 import { CardMenu } from '@/components/CardMenu'
 import { useGetMenu } from '@/api/Menu/GetMenu'
 import { handleScroll } from '@/utils/handleScroll'
@@ -25,17 +27,18 @@ import { getRandomAlbumSlug } from '@/api/Albums/GetRandomAlbum'
 import { gaEvent } from '@/lib/gtag'
 import { Heart } from '@styled-icons/ionicons-solid'
 
-export default function TabsMenu({ onClose }: { onClose: () => void }) {
+type TabsMenuProps = {
+  opened: boolean
+  onClose: () => void
+}
+
+export default function TabsMenu({ opened, onClose }: TabsMenuProps) {
   const router = useRouter()
   const { token } = useAuth()
   const { open: openAuth } = useAuthUI()
-  // Cada lista só é buscada quando a pessoa abre a seção pela primeira vez.
-  const [opened, setOpened] = useState<Record<string, boolean>>({})
+  // A lista de álbuns só é buscada quando a pessoa abre a seção.
+  const [albumsOpened, setAlbumsOpened] = useState(false)
   const [random, setRandom] = useState<'idle' | 'loading' | 'error'>('idle')
-
-  const markOpened = (type: string, isOpen: boolean) => {
-    if (isOpen) setOpened((prev) => ({ ...prev, [type]: true }))
-  }
 
   const goToRandomAlbum = async () => {
     setRandom('loading')
@@ -54,31 +57,40 @@ export default function TabsMenu({ onClose }: { onClose: () => void }) {
     data: albums,
     isFetching: albumsIsLoading,
     fetchNextPage: getAlbumsNextPage
-  } = useGetMenu('album', !!opened.album)
-  const {
-    data: genres,
-    isFetching: genresIsLoading,
-    fetchNextPage: getGenresNextPage
-  } = useGetMenu('genre', !!opened.genre)
-  const {
-    data: countries,
-    isFetching: countriesIsLoading,
-    fetchNextPage: getCountriesNextPage
-  } = useGetMenu('country', !!opened.country)
-  const {
-    data: years,
-    isFetching: yearsIsLoading,
-    fetchNextPage: getYearsNextPage
-  } = useGetMenu('released', !!opened.released)
-
+  } = useGetMenu('album', albumsOpened)
   const year = new Date().getFullYear()
 
   return (
     <MenuNav>
+      <MenuShortcuts>
+        <MenuShortcut
+          type="button"
+          disabled={random === 'loading'}
+          onClick={goToRandomAlbum}
+        >
+          <Shuffle aria-hidden="true" />
+          <span aria-live="polite">
+            {random === 'error' ? 'Tentar de novo' : 'Me surpreenda'}
+          </span>
+        </MenuShortcut>
+
+        <MenuShortcut
+          type="button"
+          onClick={() => {
+            onClose()
+            openAuth()
+          }}
+        >
+          <span>{token ? 'Minha conta' : 'Entrar'}</span>
+          <PersonCircle aria-hidden="true" />
+        </MenuShortcut>
+      </MenuShortcuts>
+
       <MenuList>
         <details
-          name="menu"
-          onToggle={(e) => markOpened('album', e.currentTarget.open)}
+          onToggle={(e) => {
+            if (e.currentTarget.open) setAlbumsOpened(true)
+          }}
         >
           <MenuTitle>
             <span>Álbuns</span>
@@ -107,104 +119,7 @@ export default function TabsMenu({ onClose }: { onClose: () => void }) {
           </Submenu>
         </details>
 
-        <details
-          name="menu"
-          onToggle={(e) => markOpened('genre', e.currentTarget.open)}
-        >
-          <MenuTitle>
-            <span>Gêneros</span>
-            <ChevronDownCircle />
-          </MenuTitle>
-
-          <Submenu
-            $loading={genresIsLoading}
-            onScroll={(e) => handleScroll(e.target, () => getGenresNextPage())}
-          >
-            {genres?.pages.map((page) =>
-              page.data?.map((genre) => (
-                <li key={genre.slug}>
-                  <Link href={`/genre/${genre.slug}`}>
-                    <CardMenu title={genre.title || ''} />
-                  </Link>
-                </li>
-              ))
-            )}
-          </Submenu>
-        </details>
-
-        <details
-          name="menu"
-          onToggle={(e) => markOpened('country', e.currentTarget.open)}
-        >
-          <MenuTitle>
-            <span>País de lançamento</span>
-            <ChevronDownCircle />
-          </MenuTitle>
-
-          <Submenu
-            $loading={countriesIsLoading}
-            onScroll={(e) =>
-              handleScroll(e.target, () => getCountriesNextPage())
-            }
-          >
-            {countries?.pages.map((page) =>
-              page.data?.map((country) => (
-                <li key={country.slug}>
-                  <Link href={`/country/${country.slug}`}>
-                    <CardMenu title={country?.title || ''} />
-                  </Link>
-                </li>
-              ))
-            )}
-          </Submenu>
-        </details>
-
-        <details
-          name="menu"
-          onToggle={(e) => markOpened('released', e.currentTarget.open)}
-        >
-          <MenuTitle>
-            <span>Ano de lançamento</span>
-            <ChevronDownCircle />
-          </MenuTitle>
-
-          <Submenu
-            $loading={yearsIsLoading}
-            onScroll={(e) => handleScroll(e.target, () => getYearsNextPage())}
-          >
-            {years?.pages.map((page) =>
-              page.data?.map((year) => (
-                <li key={year.slug}>
-                  <Link href={`/year/${year.slug}`}>
-                    <CardMenu title={year?.title || ''} />
-                  </Link>
-                </li>
-              ))
-            )}
-          </Submenu>
-        </details>
-
-        <MenuAction
-          type="button"
-          disabled={random === 'loading'}
-          onClick={goToRandomAlbum}
-        >
-          <span aria-live="polite">
-            {random === 'error' ? 'Tentar de novo' : 'Álbum aleatório'}
-          </span>
-          <Shuffle aria-hidden="true" />
-        </MenuAction>
-
-        <MenuAction
-          type="button"
-          onClick={() => {
-            onClose()
-            openAuth()
-          }}
-        >
-          <span>{token ? 'Minha conta' : 'Entrar'}</span>
-          <PersonCircle aria-hidden="true" />
-        </MenuAction>
+        <Explore opened={opened} />
       </MenuList>
 
       <MenuSocial>
