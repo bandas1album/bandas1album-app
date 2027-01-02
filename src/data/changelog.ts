@@ -20,6 +20,22 @@ export type Release = {
  */
 export const changelog: Release[] = [
   {
+    version: '4.2.4',
+    date: '2027-01-02',
+    title: text(
+      'Contagem regressiva no player',
+      'Countdown in the player',
+      'Cuenta regresiva en el reproductor'
+    ),
+    improved: [
+      text(
+        'O player agora mostra só quanto falta para a faixa acabar.',
+        'The player now shows only how much is left of the track.',
+        'El reproductor ahora muestra solo cuánto falta para que termine la pista.'
+      )
+    ]
+  },
+  {
     version: '4.2.3',
     date: '2027-01-02',
     title: text(

@@ -224,7 +224,6 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
   const [isPlaying, setIsPlaying] = useState(false)
   const [progress, setProgress] = useState(0)
   const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null)
-  const [elapsedSeconds, setElapsedSeconds] = useState(0)
   /** Faixas do vídeo único, pela minutagem. Vazio quando não se aplica. */
   const [chapters, setChapters] = useState<Chapter[]>([])
   const [chapterPosition, setChapterPosition] = useState(-1)
@@ -312,7 +311,6 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
     const position = findChapter(chaptersRef.current, seconds)
     setChapterPosition(position)
     setProgress(0)
-    setElapsedSeconds(0)
     setRemainingSeconds(null)
   }, [])
 
@@ -369,7 +367,6 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
     setProgress(
       Math.min(100, Math.max(0, ((current - start) / (end - start)) * 100))
     )
-    setElapsedSeconds(Math.max(0, current - start))
     setRemainingSeconds(Math.max(0, end - current))
   }, [seekToSeconds])
 
@@ -380,7 +377,6 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
     chaptersDurationRef.current = 0
     setChapters([])
     setChapterPosition(-1)
-    setElapsedSeconds(0)
   }, [])
 
   /** Troca o que toca: um álbum (null) ou uma playlist da conta. */
@@ -621,7 +617,6 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
         }
       }
       setProgress(0)
-      setElapsedSeconds(0)
       setRemainingSeconds(null)
 
       const source = { videoId: next.youtubeId, start: next.start }
@@ -1144,8 +1139,7 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
                 {artistName}
                 {remainingSeconds != null ? (
                   <S.MiniClock>
-                    {formatPlayerClock(elapsedSeconds)} /{' '}
-                    {formatPlayerClock(elapsedSeconds + remainingSeconds)}
+                    {formatPlayerClock(remainingSeconds)}
                   </S.MiniClock>
                 ) : null}
               </span>
